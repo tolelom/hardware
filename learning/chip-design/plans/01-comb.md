@@ -42,7 +42,7 @@ Claude가 만들고 사용자는 명령 사용법만 확인합니다.
 - Create: `stages/01-comb/Makefile`
 
 **Interfaces:**
-- Produces: `make test MOD=<m>`(cocotb, `test/test_<m>.py`, 파형 `sim_build/<m>.fst`), `make lint MOD=<m>`(`rtl/<m>.v`를 최상위로, `-Irtl`로 하위 모듈 탐색), `make synth MOD=<m>`(`rtl/*.v` 전부 읽고 `synth -flatten -top <m>`, `check -assert`, 래치 있으면 실패, `stat` 출력). MOD를 빼면 오류로 멈춤
+- Produces: `make test MOD=<m>`(cocotb, `test/test_<m>.py`, 파형 `sim_build/<m>.fst`), `make lint MOD=<m>`(`rtl/<m>.v`를 최상위로, `-Irtl`로 하위 모듈 탐색), `make synth MOD=<m>`(`rtl/*.v` 전부 읽고 `synth -flatten -top <m>`, `check -assert`, 래치 있으면 실패, `$scopeinfo` 지운 뒤 `stat` 출력). MOD를 빼면 오류로 멈춤
 
 - [ ] **Step 1: Makefile 작성**
 
@@ -125,7 +125,7 @@ Expected: 실패
 - [ ] **Step 4: 검증**
 
 Run: `make -C $S test MOD=full_adder && make -C $S lint MOD=full_adder && make -C $S synth MOD=full_adder`
-Expected: PASS, lint 경고 0, 셀 5개(`$_XOR_` 2, `$_AND_` 2, `$_OR_` 1)
+Expected: PASS, lint 경고 0, 셀 5개(종류는 합성 도구가 고름)
 
 - [ ] **Step 5: Commit**
 
