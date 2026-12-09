@@ -16,6 +16,7 @@ struct FakeHost : ConsoleHost {
     float toneFrequencyHz = -1.0f;
     float toneAmplitude = -1.0f;
     int resetCount = 0;
+    float captureSeconds = -1.0f;
 
     void write(const char* text) override { writes.emplace_back(text); }
     void applyParameters(const EffectorParameters& parameters) override {
@@ -27,6 +28,7 @@ struct FakeHost : ConsoleHost {
         toneAmplitude = amplitude;
     }
     void resetToBootloader() override { ++resetCount; }
+    void startCapture(float seconds) override { captureSeconds = seconds; }
 };
 
 struct Fixture {
@@ -133,4 +135,23 @@ TEST_CASE("Console sends ratio, attrel, blend and effect to their own fields") {
     fixture.feed("effect 0\n");
     CHECK(!fixture.host.applied.effectEnabled);
     CHECK(fixture.host.applyCount == 4);
+}
+
+// 깨지면: capture 명령이 host에 닿지 않거나 초가 바뀌어 T7 자체 측정 길이가 틀린다.
+TEST_CASE("Console forwards capture seconds to the host and leaves the parameters alone") {
+    Fixture fixture;
+    fixture.feed("capture 10\n");
+    CHECK_NEAR(fixture.host.captureSeconds, 10.0f, 1e-6f);
+    CHECK(fixture.host.applyCount == 0);
+}
+
+// 깨지면: 0초나 음수 캡처가 host까지 가서 빈 전송이나 잘못된 버퍼 길이가 된다.
+TEST_CASE("Console answers capture without a positive length with the command list") {
+    Fixture fixture;
+    fixture.feed("capture\n");
+    fixture.feed("capture 0\n");
+    fixture.feed("capture -2\n");
+    CHECK(fixture.host.captureSeconds < 0.0f);
+    CHECK(fixture.host.writes.size() == 3);
+    CHECK(startsWith(fixture.host.writes[2], "commands:"));
 }

@@ -29,6 +29,7 @@ public:
         ++applyCount;
     }
     void resetToBootloader() override {}
+    void startCapture(float) override {}
 
     int applyCount = 0;
 

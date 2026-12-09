@@ -14,7 +14,7 @@ constexpr float kMaximumSidechainHighPassFraction = 0.45f;
 constexpr std::size_t kMaximumNumbers = 2;
 constexpr const char* kCommandList =
     "commands: input|ratio|attrel|blend|output <0..1>, threshold <dBFS>, "
-    "sidechain <Hz>, trim <dB>, effect <0|1>, tone <Hz> <dBFS>, tone 0, status, dfu\r\n";
+    "sidechain <Hz>, trim <dB>, effect <0|1>, tone <Hz> <dBFS>, tone 0, capture <s>, status, dfu\r\n";
 
 struct CommandLine {
     char name[16] = {0};
@@ -153,6 +153,11 @@ void SerialConsole::handleLine(const char* line) {
         host_.setTestTone(commandLine.numbers[0], amplitude);
         host_.applyParameters(parameters_);
         printStatus();
+        return;
+    }
+    if (std::strcmp(commandLine.name, "capture") == 0 && commandLine.numberCount >= 1 &&
+        commandLine.numbers[0] > 0.0f) {
+        host_.startCapture(commandLine.numbers[0]);
         return;
     }
     if (std::strcmp(commandLine.name, "dfu") == 0) {

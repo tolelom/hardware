@@ -11,6 +11,7 @@ public:
     virtual void applyParameters(const EffectorParameters& parameters) = 0;
     virtual void setTestTone(float frequencyHz, float amplitude) = 0;
     virtual void resetToBootloader() = 0;
+    virtual void startCapture(float seconds) = 0;
 };
 
 class SerialConsole {
