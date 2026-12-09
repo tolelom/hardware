@@ -5,6 +5,7 @@
 #include "daisy_seed.h"
 #include "effector_processor.h"
 #include "serial_console.h"
+#include "single_producer_queue.h"
 
 using daisy::AudioHandle;
 using daisy::DaisySeed;
@@ -16,25 +17,19 @@ namespace {
 
 constexpr float kSampleRateHz = 48000.0f;
 constexpr int kBlockSamples = 48;
-constexpr std::size_t kReceiveBufferSize = 256;
+constexpr std::size_t kReceiveQueueCharacters = 256;
 
 DaisySeed hardware;
 EffectorProcessor processor({kSampleRateHz, kBlockSamples});
 EffectorParameters parameters;
 
-// USB 수신 인터럽트가 쓰고 메인 루프가 읽는 링 버퍼. 생산자·소비자가 하나씩이라 잠금이 없다.
-volatile char receiveBuffer[kReceiveBufferSize];
-volatile std::size_t receiveWriteIndex = 0;
-volatile std::size_t receiveReadIndex = 0;
+SingleProducerQueue<char, kReceiveQueueCharacters> receivedCharacters;
 
 void onUsbReceive(uint8_t* buffer, uint32_t* length) {
     for (uint32_t index = 0; index < *length; ++index) {
-        const std::size_t next = (receiveWriteIndex + 1) % kReceiveBufferSize;
-        if (next == receiveReadIndex) {
+        if (!receivedCharacters.push(static_cast<char>(buffer[index]))) {
             return;
         }
-        receiveBuffer[receiveWriteIndex] = static_cast<char>(buffer[index]);
-        receiveWriteIndex = next;
     }
 }
 
@@ -83,9 +78,8 @@ int main() {
     host.write("effector stage 1 ready. type status\r\n");
 
     while (true) {
-        while (receiveReadIndex != receiveWriteIndex) {
-            const char character = receiveBuffer[receiveReadIndex];
-            receiveReadIndex = (receiveReadIndex + 1) % kReceiveBufferSize;
+        char character = 0;
+        while (receivedCharacters.pop(character)) {
             console.feed(&character, 1);
         }
         System::Delay(1);
