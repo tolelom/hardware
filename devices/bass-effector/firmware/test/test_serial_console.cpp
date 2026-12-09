@@ -119,3 +119,18 @@ TEST_CASE("Console forwards the test tone and the bootloader reset to the host")
     fixture.feed("dfu\n");
     CHECK(fixture.host.resetCount == 1);
 }
+
+// 깨지면: 명령 표의 줄이 엇갈려 blend를 바꿨는데 다른 칸이 바뀌는 식으로 노브 흉내가 엉뚱하게 먹는다.
+TEST_CASE("Console sends ratio, attrel, blend and effect to their own fields") {
+    Fixture fixture;
+    fixture.feed("ratio 1\n");
+    CHECK_NEAR(fixture.host.applied.compressor.ratio, 20.0f, 1e-3f);
+    fixture.feed("attrel 1\n");
+    CHECK_NEAR(fixture.host.applied.compressor.attackSeconds, 0.020f, 1e-6f);
+    CHECK_NEAR(fixture.host.applied.compressor.releaseSeconds, 0.050f, 1e-6f);
+    fixture.feed("blend 0.25\n");
+    CHECK_NEAR(fixture.host.applied.blend, 0.25f, 1e-6f);
+    fixture.feed("effect 0\n");
+    CHECK(!fixture.host.applied.effectEnabled);
+    CHECK(fixture.host.applyCount == 4);
+}

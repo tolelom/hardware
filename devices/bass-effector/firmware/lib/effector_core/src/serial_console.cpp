@@ -8,6 +8,68 @@
 #include "parameter_mapping.h"
 
 namespace {
+
+constexpr float kMaximumInputDriveDb = 30.0f;
+constexpr float kMaximumSidechainHighPassFraction = 0.45f;
+constexpr std::size_t kMaximumNumbers = 2;
+constexpr const char* kCommandList =
+    "commands: input|ratio|attrel|blend|output <0..1>, threshold <dBFS>, "
+    "sidechain <Hz>, trim <dB>, effect <0|1>, tone <Hz> <dBFS>, tone 0, status, dfu\r\n";
+
+struct CommandLine {
+    char name[16] = {0};
+    float numbers[kMaximumNumbers] = {0.0f, 0.0f};
+    std::size_t numberCount = 0;
+};
+
+struct ParameterCommand {
+    const char* name;
+    void (*apply)(EffectorParameters& parameters, float value, float sampleRateHz);
+};
+
+constexpr ParameterCommand kParameterCommands[] = {
+    {"input",
+     [](EffectorParameters& parameters, float value, float) {
+         parameters.inputDriveDb = parameter_mapping::inputDriveDbFromKnob(value, kMaximumInputDriveDb);
+     }},
+    {"ratio",
+     [](EffectorParameters& parameters, float value, float) {
+         parameters.compressor.ratio = parameter_mapping::ratioFromKnob(value);
+     }},
+    {"attrel",
+     [](EffectorParameters& parameters, float value, float) {
+         const parameter_mapping::AttackRelease times = parameter_mapping::attackReleaseFromKnob(value);
+         parameters.compressor.attackSeconds = times.attackSeconds;
+         parameters.compressor.releaseSeconds = times.releaseSeconds;
+     }},
+    {"blend",
+     [](EffectorParameters& parameters, float value, float) {
+         parameters.blend = parameter_mapping::clampKnob(value);
+     }},
+    {"output",
+     [](EffectorParameters& parameters, float value, float) {
+         parameters.outputGainDb = parameter_mapping::outputGainDbFromKnob(value);
+     }},
+    {"threshold",
+     [](EffectorParameters& parameters, float value, float) {
+         parameters.compressor.thresholdDbfs = value;
+     }},
+    {"sidechain",
+     [](EffectorParameters& parameters, float value, float sampleRateHz) {
+         const float maximumSidechainHighPassHz = kMaximumSidechainHighPassFraction * sampleRateHz;
+         parameters.compressor.sidechainHighPassHz =
+             std::clamp(value, kSidechainHighPassOffHz, maximumSidechainHighPassHz);
+     }},
+    {"trim",
+     [](EffectorParameters& parameters, float value, float) {
+         parameters.unityTrimDb = value;
+     }},
+    {"effect",
+     [](EffectorParameters& parameters, float value, float) {
+         parameters.effectEnabled = value > 0.5f;
+     }},
+};
+
 bool isSpace(char character) {
     return character == ' ' || character == '\t';
 }
@@ -19,8 +81,38 @@ const char* skipSpaces(const char* text) {
     return text;
 }
 
-constexpr float kMaximumInputDriveDb = 30.0f;
-constexpr float kMaximumSidechainHighPassFraction = 0.45f;
+CommandLine commandLineOf(const char* line) {
+    CommandLine commandLine;
+    const char* cursor = skipSpaces(line);
+    std::size_t nameLength = 0;
+    while (cursor[nameLength] != '\0' && !isSpace(cursor[nameLength]) &&
+           nameLength < sizeof(commandLine.name) - 1) {
+        commandLine.name[nameLength] = cursor[nameLength];
+        ++nameLength;
+    }
+    cursor += nameLength;
+
+    while (commandLine.numberCount < kMaximumNumbers) {
+        char* end = nullptr;
+        const float value = std::strtof(cursor, &end);
+        if (end == cursor) {
+            break;
+        }
+        commandLine.numbers[commandLine.numberCount++] = value;
+        cursor = end;
+    }
+    return commandLine;
+}
+
+const ParameterCommand* findParameterCommand(const char* name) {
+    for (const ParameterCommand& command : kParameterCommands) {
+        if (std::strcmp(command.name, name) == 0) {
+            return &command;
+        }
+    }
+    return nullptr;
+}
+
 }  // namespace
 
 SerialConsole::SerialConsole(EffectorProcessor& processor, EffectorParameters& parameters,
@@ -43,71 +135,36 @@ void SerialConsole::feed(const char* bytes, std::size_t count) {
 }
 
 void SerialConsole::handleLine(const char* line) {
-    using namespace parameter_mapping;
-    char command[16] = {0};
-    const char* cursor = skipSpaces(line);
-    std::size_t commandLength = 0;
-    while (cursor[commandLength] != '\0' && !isSpace(cursor[commandLength]) &&
-           commandLength < sizeof(command) - 1) {
-        command[commandLength] = cursor[commandLength];
-        ++commandLength;
-    }
-    if (commandLength == 0) {
+    const CommandLine commandLine = commandLineOf(line);
+    if (commandLine.name[0] == '\0') {
         return;
     }
-    cursor += commandLength;
-    int fields = 1;
-    float numbers[2] = {0.0f, 0.0f};
-    for (float& number : numbers) {
-        char* end = nullptr;
-        const float value = std::strtof(cursor, &end);
-        if (end == cursor) {
-            break;
-        }
-        number = value;
-        cursor = end;
-        ++fields;
+
+    const ParameterCommand* parameterCommand = findParameterCommand(commandLine.name);
+    if (parameterCommand != nullptr && commandLine.numberCount >= 1) {
+        parameterCommand->apply(parameters_, commandLine.numbers[0], sampleRateHz_);
+        host_.applyParameters(parameters_);
+        printStatus();
+        return;
     }
-    const float first = numbers[0];
-    const float second = numbers[1];
-    if (std::strcmp(command, "input") == 0 && fields >= 2) {
-        parameters_.inputDriveDb = inputDriveDbFromKnob(first, kMaximumInputDriveDb);
-    } else if (std::strcmp(command, "ratio") == 0 && fields >= 2) {
-        parameters_.compressor.ratio = ratioFromKnob(first);
-    } else if (std::strcmp(command, "attrel") == 0 && fields >= 2) {
-        const AttackRelease times = attackReleaseFromKnob(first);
-        parameters_.compressor.attackSeconds = times.attackSeconds;
-        parameters_.compressor.releaseSeconds = times.releaseSeconds;
-    } else if (std::strcmp(command, "blend") == 0 && fields >= 2) {
-        parameters_.blend = clampKnob(first);
-    } else if (std::strcmp(command, "output") == 0 && fields >= 2) {
-        parameters_.outputGainDb = outputGainDbFromKnob(first);
-    } else if (std::strcmp(command, "threshold") == 0 && fields >= 2) {
-        parameters_.compressor.thresholdDbfs = first;
-    } else if (std::strcmp(command, "sidechain") == 0 && fields >= 2) {
-        const float maximumSidechainHighPassHz = kMaximumSidechainHighPassFraction * sampleRateHz_;
-        parameters_.compressor.sidechainHighPassHz =
-            std::clamp(first, kSidechainHighPassOffHz, maximumSidechainHighPassHz);
-    } else if (std::strcmp(command, "trim") == 0 && fields >= 2) {
-        parameters_.unityTrimDb = first;
-    } else if (std::strcmp(command, "effect") == 0 && fields >= 2) {
-        parameters_.effectEnabled = first > 0.5f;
-    } else if (std::strcmp(command, "tone") == 0) {
-        host_.setTestTone(first, fields >= 3 ? decibelsToGain(second) : 0.0f);
-    } else if (std::strcmp(command, "dfu") == 0) {
+    if (std::strcmp(commandLine.name, "tone") == 0) {
+        const float amplitude =
+            commandLine.numberCount >= 2 ? parameter_mapping::decibelsToGain(commandLine.numbers[1]) : 0.0f;
+        host_.setTestTone(commandLine.numbers[0], amplitude);
+        host_.applyParameters(parameters_);
+        printStatus();
+        return;
+    }
+    if (std::strcmp(commandLine.name, "dfu") == 0) {
         host_.write("entering DFU bootloader\r\n");
         host_.resetToBootloader();
         return;
-    } else if (std::strcmp(command, "status") == 0) {
+    }
+    if (std::strcmp(commandLine.name, "status") == 0) {
         printStatus();
         return;
-    } else {
-        host_.write("commands: input|ratio|attrel|blend|output <0..1>, threshold <dBFS>, "
-                    "sidechain <Hz>, trim <dB>, effect <0|1>, tone <Hz> <dBFS>, tone 0, status, dfu\r\n");
-        return;
     }
-    host_.applyParameters(parameters_);
-    printStatus();
+    host_.write(kCommandList);
 }
 
 void SerialConsole::printStatus() {
