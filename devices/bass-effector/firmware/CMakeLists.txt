@@ -9,7 +9,7 @@ add_library(effector_core STATIC ${CORE_SOURCES})
 target_include_directories(effector_core PUBLIC lib/effector_core/src)
 target_compile_options(effector_core PRIVATE -Wall -Wextra -Werror)
 
-add_library(render_tools STATIC tools/wav_file.cpp tools/render_pipeline.cpp)
+add_library(render_tools STATIC tools/wav_file.cpp tools/render_pipeline.cpp tools/noise_floor.cpp)
 target_include_directories(render_tools PUBLIC tools)
 target_link_libraries(render_tools PUBLIC effector_core)
 target_compile_options(render_tools PRIVATE -Wall -Wextra -Werror)
