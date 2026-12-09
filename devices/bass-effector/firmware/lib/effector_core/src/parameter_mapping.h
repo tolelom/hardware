@@ -1,6 +1,5 @@
 #pragma once
 
-// 노브 값(0~1)을 컴프레서 파라미터로 바꾼다. 범위 상수는 초기값이고 T16 청음으로 조정한다.
 namespace parameter_mapping {
 
 struct AttackRelease {

@@ -2,7 +2,7 @@
 
 Meter::Meter(const Config& config) : config_(config) {}
 
-std::uint8_t Meter::processBlock(float gainReductionDb, float blockPeakDbfs) {
+MeterLeds Meter::processBlock(float gainReductionDb, float blockPeakDbfs) {
     if (blockPeakDbfs >= config_.clipLevelDbfs) {
         if (clipBlocksRemaining_ == 0) {
             clipElapsedBlocks_ = 0;

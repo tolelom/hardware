@@ -16,9 +16,6 @@ struct EffectorParameters {
     bool effectEnabled = true;
 };
 
-// DC 제거, 프리게인, 컴프레서, Blend, Output을 한 블록에서 처리한다(설계서 6.2절).
-// 플랫폼 헤더가 없다. 오디오 콜백이 process()를 부르고, 파라미터는 콜백 밖에서
-// setParameters()로 넣는다(동시 접근 보호는 호출자 몫).
 class EffectorProcessor {
 public:
     struct Settings {
@@ -36,7 +33,7 @@ public:
 
     float currentGainDb() const { return compressor_.currentGainDb(); }
     float lastBlockPeakDbfs() const { return lastBlockPeakDbfs_; }
-    std::uint8_t meterBits() const { return meterBits_; }
+    MeterLeds meterBits() const { return meterBits_; }
 
 private:
     float sampleRateHz_;
@@ -52,5 +49,5 @@ private:
     float testToneAmplitude_ = 0.0f;
     double testTonePhase_ = 0.0;
     float lastBlockPeakDbfs_ = -120.0f;
-    std::uint8_t meterBits_ = 0;
+    MeterLeds meterBits_ = 0;
 };

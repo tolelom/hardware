@@ -2,16 +2,16 @@
 
 #include <cstddef>
 
+constexpr float kSidechainHighPassOffHz = 0.0f;
+
 struct CompressorSettings {
     float thresholdDbfs = -20.0f;
     float ratio = 4.0f;
     float attackSeconds = 0.005f;
     float releaseSeconds = 0.200f;
-    float sidechainHighPassHz = 0.0f;  // 0이면 끔
+    float sidechainHighPassHz = kSidechainHighPassOffHz;
 };
 
-// RMS 검출 피드포워드 컴프레서. 검출기 앞에만 사이드체인 HPF를 둔다.
-// 레벨 추정과 게인 평활 식은 OpenAudio AudioEffectCompressor_F32와 같다.
 class Compressor {
 public:
     explicit Compressor(float sampleRateHz);

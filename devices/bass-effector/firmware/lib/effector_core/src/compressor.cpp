@@ -6,6 +6,7 @@
 namespace {
 constexpr float kMinimumLevelPower = 1.0e-13f;
 constexpr float kMinimumLevelTimeSeconds = 0.002f;
+constexpr double kButterworthQ = M_SQRT1_2;
 }  // namespace
 
 float Compressor::HighPass::process(float input) {
@@ -29,11 +30,10 @@ void Compressor::configure(const CompressorSettings& settings) {
         kMinimumLevelTimeSeconds, std::min(settings.attackSeconds, settings.releaseSeconds) / 5.0f);
     levelCoefficient_ = std::exp(-1.0f / (levelSeconds * sampleRateHz_));
 
-    sidechainFilterEnabled_ = settings.sidechainHighPassHz > 0.0f;
+    sidechainFilterEnabled_ = settings.sidechainHighPassHz > kSidechainHighPassOffHz;
     if (sidechainFilterEnabled_) {
-        // RBJ 2차 하이패스, Q = 1/sqrt(2)
         const double omega = 2.0 * M_PI * settings.sidechainHighPassHz / sampleRateHz_;
-        const double alpha = std::sin(omega) / (2.0 * M_SQRT1_2);
+        const double alpha = std::sin(omega) / (2.0 * kButterworthQ);
         const double cosine = std::cos(omega);
         const double a0 = 1.0 + alpha;
         sidechainFilter_.b0 = static_cast<float>((1.0 + cosine) / 2.0 / a0);
