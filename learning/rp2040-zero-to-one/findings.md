@@ -7,7 +7,7 @@
 | 칩 리비전 | B2 | BOOTSEL 모드에서 `picotool info -a` |
 | flash 칩 | Puya P25Q16H 계열 2MB. 회로도 v1.3의 GD25Q16CEIG와 다름 | JEDEC ID 읽기 |
 | 공장 boot2 | pico-sdk `boot2_w25q080.S`, `PICO_FLASH_SPI_CLKDIV=2` | 바이트 비교 |
-| flash 부팅 이미지 | `lab/flash-boot/` | `make check` |
+| flash 부팅 이미지 | `lab/` | `make check` |
 | clk_sys | PLL_SYS 125MHz | FC0 주파수 카운터, PC 시계로 1초 간격 |
 | 인터럽트 | TIMER 알람 IRQ 0, 0.5초 간격 | UART 줄 간격 |
 | core1 | FIFO 순서로 기동, CPUID 1, 0.25초 간격 LED | UART 줄 간격 |
@@ -123,7 +123,7 @@ boot2가 XIP 설정을 마친 뒤의 동작은 데이터시트가 아니라 SDK 
 
 ## flash 부팅 이미지
 
-`lab/flash-boot/`는 `src/`, `ld/`와 따로 빌드합니다.
+`lab/`는 `src/`, `ld/`와 따로 빌드합니다.
 
 | 파일 | 내용 |
 | --- | --- |
@@ -162,7 +162,7 @@ BOOTSEL 모드에서 `make load`로 flash에 쓴 결과입니다. 공장 펌웨�
 
 ## clk_sys 125MHz
 
-`lab/flash-boot/clock.c`는 clk_sys를 PLL_SYS로 옮기고 주파수 카운터 FC0(2.15.6.2)로 각 클럭을 잽니다. `make MAIN=clock.c`로 빌드합니다.
+`lab/clock.c`는 clk_sys를 PLL_SYS로 옮기고 주파수 카운터 FC0(2.15.6.2)로 각 클럭을 잽니다. `make MAIN=clock.c`로 빌드합니다.
 
 | 순서 | 동작 | 근거 |
 | --- | --- | --- |
@@ -189,7 +189,7 @@ TIMER로 1초마다 출력하는 `t=N s` 줄의 간격은 PC 시계로 0.999~1.0
 
 ## 인터럽트
 
-`lab/flash-boot/irq.c`는 TIMER 알람 0(IRQ 0, 데이터시트 2.3.2 Table 80)으로 0.5초마다 LED를 뒤집습니다. main은 `wfi`로 잠들었다가 깨어날 때마다 횟수를 UART로 찍습니다. `make MAIN=irq.c`로 빌드합니다.
+`lab/irq.c`는 TIMER 알람 0(IRQ 0, 데이터시트 2.3.2 Table 80)으로 0.5초마다 LED를 뒤집습니다. main은 `wfi`로 잠들었다가 깨어날 때마다 횟수를 UART로 찍습니다. `make MAIN=irq.c`로 빌드합니다.
 
 벡터 테이블은 시스템 예외 16칸과 IRQ 32칸으로 192바이트입니다. VTOR은 bit 31:8만 쓰므로 0x10000100(256바이트 정렬)에 둡니다. `start.S`는 핸들러 이름을 모두 `.weak`와 `.thumb_set name, hang`으로 선언하고, C에서 같은 이름의 함수(`isr_irq0`)를 정의하면 링커가 그 주소를 테이블에 넣습니다. 정의하지 않은 칸은 hang을 가리켜, 예상하지 못한 인터럽트가 오면 그 자리에서 멈춥니다. Cortex-M0+는 예외 진입 때 r0~r3, r12, lr, pc, xPSR을 하드웨어로 스택에 쌓으므로 핸들러를 평범한 C 함수로 쓸 수 있습니다. 이 동작은 ARMv6-M 아키텍처 규칙이고 RP2040 데이터시트에는 없습니다.
 
@@ -212,7 +212,7 @@ TIMER로 1초마다 출력하는 `t=N s` 줄의 간격은 PC 시계로 0.999~1.0
 
 ## core1
 
-리셋 뒤 core1은 bootrom 안에서 잠들어 있다가 core0이 FIFO로 보낸 순서를 받으면 깨어납니다(데이터시트 2.8.2). `lab/flash-boot/core1.c`는 core1에 LED를 맡기고, core0은 core1이 FIFO로 보낸 값을 UART로 찍습니다. `make MAIN=core1.c`로 빌드합니다.
+리셋 뒤 core1은 bootrom 안에서 잠들어 있다가 core0이 FIFO로 보낸 순서를 받으면 깨어납니다(데이터시트 2.8.2). `lab/core1.c`는 core1에 LED를 맡기고, core0은 core1이 FIFO로 보낸 값을 UART로 찍습니다. `make MAIN=core1.c`로 빌드합니다.
 
 core0이 보내는 값은 `0, 0, 1, VTOR, SP, entry`입니다. core1의 bootrom은 받은 값을 그대로 돌려보내고, core0은 돌아온 값이 보낸 값과 다르면 처음부터 다시 보냅니다. 0을 보내기 전에는 core0의 RX FIFO를 비우고 `sev`로 core1을 깨웁니다. entry는 Thumb 비트가 붙은 함수 주소이고, C의 함수 포인터 값이 이미 홀수입니다.
 
@@ -238,7 +238,7 @@ core1의 스택은 `.bss`의 1KB 배열이고, 끝 주소를 8바이트 정렬�
 
 회로도 v1.3의 RGB1은 DIN이 GPIO12(NEOPIXEL), VCC가 GPIO11(NEO_PWR)에 직접 연결됩니다. LED 전원을 GPIO가 주므로 GPIO11을 high로 두어야 켜집니다. 패드 구동 세기 설정의 최댓값이 12mA라 색 값을 16/255로 낮게 둡니다. 16은 LED 전류를 계산해 정한 값이 아니라 보수적으로 고른 값입니다. GPIO11 패드는 DRIVE = 12mA(2.19.6.3)로 설정합니다.
 
-`lab/flash-boot/neopixel.c`는 PIO0 SM0으로 WS2812 신호를 만듭니다. `make MAIN=neopixel.c`로 빌드합니다. PIO 프로그램은 pico-sdk `pico_status_led/ws2812.pio`(T1 3, T2 3, T3 4)를 데이터시트 3.4 Table 366의 형식으로 직접 인코딩했습니다. side-set 1비트가 Delay/side-set 필드의 bit 12, delay가 bit 11:8입니다.
+`lab/neopixel.c`는 PIO0 SM0으로 WS2812 신호를 만듭니다. `make MAIN=neopixel.c`로 빌드합니다. PIO 프로그램은 pico-sdk `pico_status_led/ws2812.pio`(T1 3, T2 3, T3 4)를 데이터시트 3.4 Table 366의 형식으로 직접 인코딩했습니다. side-set 1비트가 Delay/side-set 필드의 bit 12, delay가 bit 11:8입니다.
 
 | 주소 | 명령 | 인코딩 |
 | --- | --- | --- |
@@ -269,7 +269,7 @@ TXF0에는 `(G << 24) | (R << 16) | (B << 8)`을 씁니다. 왼쪽 시프트라 
 
 ## USB CDC
 
-`lab/flash-boot/usb_cdc.c`는 USB CDC ACM 장치입니다. 받은 바이트를 그대로 돌려보냅니다. 데이터시트 4.1과 그 안에 실린 pico-examples `dev_lowlevel` 발췌를 따르고, 인터럽트 대신 main 루프에서 USB INTS를 확인합니다. `make MAIN=usb_cdc.c`로 빌드합니다.
+`lab/usb_cdc.c`는 USB CDC ACM 장치입니다. 받은 바이트를 그대로 돌려보냅니다. 데이터시트 4.1과 그 안에 실린 pico-examples `dev_lowlevel` 발췌를 따르고, 인터럽트 대신 main 루프에서 USB INTS를 확인합니다. `make MAIN=usb_cdc.c`로 빌드합니다.
 
 | 항목 | 값 |
 | --- | --- |
@@ -302,7 +302,7 @@ SETUP 뒤의 데이터·상태 단계는 DATA1부터 시작합니다. IN 데이�
 
 첫 버전에서는 64바이트를 보내면 돌려받지 못했습니다. 그 데이터는 다음 시험 데이터 앞에 붙어서 늦게 나왔습니다. 64바이트를 보낸 뒤 길이 0 패킷을 한 번 더 보내고 나서 다음 OUT을 받도록 고치자 64바이트도 바로 돌아왔습니다. bulk 전송은 기대한 길이를 다 옮기거나, wMaxPacketSize보다 짧은 패킷 또는 길이 0 패킷을 받을 때 끝납니다(USB 2.0 5.8.3). Linux `drivers/usb/class/cdc-acm.c`의 `acm_probe`는 읽기 요청 크기를 `usb_endpoint_maxp(epread) * 2`(이 장치에서 128바이트)로 잡습니다. 그래서 64바이트 패킷 하나로는 요청이 끝나지 않고 다음 패킷을 기다렸습니다.
 
-`lab/flash-boot/echo_test.py`의 결과입니다(호스트 Linux, 포트 `/dev/serial/by-id/usb-tolelom_RP2040_0to1_CDC_0001-if00`).
+`lab/echo_test.py`의 결과입니다(호스트 Linux, 포트 `/dev/serial/by-id/usb-tolelom_RP2040_0to1_CDC_0001-if00`).
 
 | 길이 | 결과 | 시간 |
 | --- | --- | --- |
@@ -318,7 +318,7 @@ full speed(12Mbps) 한계보다 느린 이유는 패킷 하나를 돌려보낸 �
 
 ## 공통 코드 (board.c)
 
-`lab/flash-boot/board.c`와 `board.h`는 아래 절의 프로그램이 함께 쓰는 초기화와 출력 함수입니다. 소스에 `#include "board.h"`가 있으면 Makefile이 board.c를 같이 링크합니다. 그 전에 만든 main.c, clock.c, irq.c, core1.c, neopixel.c, usb_cdc.c는 각자 함수를 갖고 있어 board.c를 쓰지 않습니다.
+`lab/board.c`와 `board.h`는 아래 절의 프로그램이 함께 쓰는 초기화와 출력 함수입니다. 소스에 `#include "board.h"`가 있으면 Makefile이 board.c를 같이 링크합니다. 그 전에 만든 main.c, clock.c, irq.c, core1.c, neopixel.c, usb_cdc.c는 각자 함수를 갖고 있어 board.c를 쓰지 않습니다.
 
 | 함수 | 내용 |
 | --- | --- |
@@ -346,7 +346,7 @@ gcc는 M0+에서 `/`와 `%`를 `__aeabi_uidiv` 같은 함수 호출로 바꿉니
 
 ## ADC 온도 센서
 
-`lab/flash-boot/adc_temp.c`는 ADC 채널 4(칩 내장 온도 센서)를 64회 읽어 평균하고 1초마다 온도로 바꿔 보냅니다. `make MAIN=adc_temp.c`로 빌드합니다.
+`lab/adc_temp.c`는 ADC 채널 4(칩 내장 온도 센서)를 64회 읽어 평균하고 1초마다 온도로 바꿔 보냅니다. `make MAIN=adc_temp.c`로 빌드합니다.
 
 | 항목 | 값 |
 | --- | --- |
@@ -359,7 +359,7 @@ gcc는 M0+에서 `/`와 `%`를 `__aeabi_uidiv` 같은 함수 호출로 바꿉니
 
 ## PWM (RGB2 밝기)
 
-`lab/flash-boot/pwm.c`는 RGB2 세 색을 PWM으로 밝기 조절합니다. `make MAIN=pwm.c`로 빌드합니다.
+`lab/pwm.c`는 RGB2 세 색을 PWM으로 밝기 조절합니다. `make MAIN=pwm.c`로 빌드합니다.
 
 | LED | GPIO | PWM (4.5.2 Table 515) |
 | --- | --- | --- |
@@ -380,7 +380,7 @@ gcc는 M0+에서 `/`와 `%`를 `__aeabi_uidiv` 같은 함수 호출로 바꿉니
 
 ## DMA
 
-`lab/flash-boot/dma.c`는 DMA 채널 0으로 세 가지를 합니다. `make MAIN=dma.c`로 빌드합니다. 채널 레지스터는 0x50000000 + 채널 × 0x40에서 READ_ADDR, WRITE_ADDR, TRANS_COUNT, CTRL_TRIG 순서이고, CTRL_TRIG를 쓰면 시작합니다. CHAIN_TO를 자기 채널로 두어 연결을 끕니다(2.5.7 CH0_CTRL_TRIG).
+`lab/dma.c`는 DMA 채널 0으로 세 가지를 합니다. `make MAIN=dma.c`로 빌드합니다. 채널 레지스터는 0x50000000 + 채널 × 0x40에서 READ_ADDR, WRITE_ADDR, TRANS_COUNT, CTRL_TRIG 순서이고, CTRL_TRIG를 쓰면 시작합니다. CHAIN_TO를 자기 채널로 두어 연결을 끕니다(2.5.7 CH0_CTRL_TRIG).
 
 | 시험 | 설정 | 결과 |
 | --- | --- | --- |
@@ -394,7 +394,7 @@ sniffer CRC는 bootrom이 boot2를 검사하는 CRC와 같은 값이 나왔으�
 
 ## watchdog
 
-`lab/flash-boot/watchdog.c`는 부팅마다 REASON과 SCRATCH0의 부팅 횟수를 보내고 횟수를 1 늘린 뒤, 짝수 회차는 CTRL.TRIGGER로, 홀수 회차는 먹이를 끊어 타임아웃으로 리셋합니다. 4회 리셋한 뒤 멈춥니다. `make MAIN=watchdog.c`로 빌드합니다.
+`lab/watchdog.c`는 부팅마다 REASON과 SCRATCH0의 부팅 횟수를 보내고 횟수를 1 늘린 뒤, 짝수 회차는 CTRL.TRIGGER로, 홀수 회차는 먹이를 끊어 타임아웃으로 리셋합니다. 4회 리셋한 뒤 멈춥니다. `make MAIN=watchdog.c`로 빌드합니다.
 
 | 레지스터 | 주소 | 용도 |
 | --- | --- | --- |
@@ -416,7 +416,7 @@ PSM WDSEL의 리셋값이 0이라 설정하지 않으면 watchdog이 울려도 �
 
 리셋까지의 시간이 LOAD / 2 us라 RP2040-E1(카운터가 tick당 2씩 줄어듦, 4.7.3)과 맞습니다. CTRL.TIME은 카운트다운 중에도 값이 변하지 않았습니다. 데이터시트는 TIME을 리셋까지 남은 tick / 2라고 설명하므로(4.7.6) 설명과 다릅니다. errata 목록에 TIME 항목은 없습니다.
 
-`lab/flash-boot/watchdog_time.c`는 LOAD를 3000000, 6000000, 9000000으로 바꾸고 LOAD와 ENABLE의 순서도 바꿔 가며 TIME을 0, 10, 100 ms에 읽습니다. 마지막에는 LOAD 600000으로 만료시켜 다음 부팅에서 다시 읽습니다. `make MAIN=watchdog_time.c`로 빌드합니다.
+`lab/watchdog_time.c`는 LOAD를 3000000, 6000000, 9000000으로 바꾸고 LOAD와 ENABLE의 순서도 바꿔 가며 TIME을 0, 10, 100 ms에 읽습니다. 마지막에는 LOAD 600000으로 만료시켜 다음 부팅에서 다시 읽습니다. `make MAIN=watchdog_time.c`로 빌드합니다.
 
 | 시점 | TIME |
 | --- | --- |
@@ -440,7 +440,7 @@ TIME에는 전원을 넣은 뒤 처음 쓴 LOAD 값이 나뉘지 않고 그대�
 
 ## flash 부팅 기록
 
-`lab/flash-boot/flash_counter.c`는 flash 마지막 섹터(offset 0x1ff000, 4 KiB)에 부팅 기록을 남깁니다. `make MAIN=flash_counter.c`로 빌드합니다. 섹터를 워드 1024개로 보고 부팅마다 첫 빈 워드(0xffffffff)에 그 순번을 씁니다. flash 쓰기는 비트를 1에서 0으로만 바꾸므로, 빈 워드에 쓰는 동안은 섹터를 지우지 않습니다. 섹터가 차거나 순번이 어긋나 있으면 지우고 0부터 씁니다.
+`lab/flash_counter.c`는 flash 마지막 섹터(offset 0x1ff000, 4 KiB)에 부팅 기록을 남깁니다. `make MAIN=flash_counter.c`로 빌드합니다. 섹터를 워드 1024개로 보고 부팅마다 첫 빈 워드(0xffffffff)에 그 순번을 씁니다. flash 쓰기는 비트를 1에서 0으로만 바꾸므로, 빈 워드에 쓰는 동안은 섹터를 지우지 않습니다. 섹터가 차거나 순번이 어긋나 있으면 지우고 0부터 씁니다.
 
 flash를 지우고 쓰는 동안 XIP로 읽을 수 없으므로, 그 구간을 SRAM 함수 `flash_update`로 두고 인터럽트를 끕니다. 순서는 데이터시트 2.8.3.1.3의 예와 같습니다.
 
@@ -470,7 +470,7 @@ flash를 지우고 쓰는 동안 XIP로 읽을 수 없으므로, 그 구간을 S
 
 ## 두 코어와 spinlock
 
-`lab/flash-boot/spinlock.c`는 core1을 깨운 뒤 두 코어가 공유 변수를 각각 10만 번 1씩 올립니다. lock 없이 한 번, SPINLOCK0으로 감싸서 한 번입니다. 이어서 두 코어가 UART에 10줄씩 쓰며 한 줄 전체를 SPINLOCK1로 감쌉니다. `make MAIN=spinlock.c`로 빌드합니다.
+`lab/spinlock.c`는 core1을 깨운 뒤 두 코어가 공유 변수를 각각 10만 번 1씩 올립니다. lock 없이 한 번, SPINLOCK0으로 감싸서 한 번입니다. 이어서 두 코어가 UART에 10줄씩 쓰며 한 줄 전체를 SPINLOCK1로 감쌉니다. `make MAIN=spinlock.c`로 빌드합니다.
 
 spinlock은 SIO 0xd0000100 + 번호 × 4입니다. 읽어서 0이 아니면 잡은 것이고 0이면 이미 잡혀 있으며, 아무 값이나 쓰면 풉니다(2.3.1.3). M0+에는 원자적 읽기-수정-쓰기 명령이 없어 `shared = shared + 1`은 읽기, 더하기, 쓰기 세 명령입니다.
 
@@ -486,7 +486,7 @@ UART 20줄은 두 코어가 한 줄씩 번갈아 썼고 섞인 줄이 없습니�
 
 ## RTC
 
-`lab/flash-boot/rtc.c`는 RTC를 2026-11-04 수 23:59:57로 맞추고 초가 바뀔 때마다 날짜와 TIMER 간격을 보냅니다. `make MAIN=rtc.c`로 빌드합니다.
+`lab/rtc.c`는 RTC를 2026-11-04 수 23:59:57로 맞추고 초가 바뀔 때마다 날짜와 TIMER 간격을 보냅니다. `make MAIN=rtc.c`로 빌드합니다.
 
 | 항목 | 값 |
 | --- | --- |
@@ -504,7 +504,7 @@ UART 20줄은 두 코어가 한 줄씩 번갈아 썼고 섞인 줄이 없습니�
 
 clk_rtc와 TIMER가 모두 XOSC에서 나오므로 간격이 정확히 1000000us로 나옵니다. RTC 쓰기는 clk_rtc 2주기(약 43us) 뒤 반영된다는 4.8.4 NOTE가 켠 직후의 이전 값과 맞아, 설정 뒤 100us를 기다린 다음 읽습니다.
 
-`lab/flash-boot/rtc_first.c`는 LOAD 직후부터 RTC_0을 계속 읽어 초 값이 바뀌는 시각을 TIMER로 적습니다. `make MAIN=rtc_first.c`로 빌드합니다. 두 번 돌려 같은 모양이었습니다.
+`lab/rtc_first.c`는 LOAD 직후부터 RTC_0을 계속 읽어 초 값이 바뀌는 시각을 TIMER로 적습니다. `make MAIN=rtc_first.c`로 빌드합니다. 두 번 돌려 같은 모양이었습니다.
 
 | 순서 | 57초가 보인 시각 | 58초 | 59초 |
 | --- | --- | --- | --- |
@@ -515,7 +515,7 @@ clk_rtc와 TIMER가 모두 XOSC에서 나오므로 간격이 정확히 1000000us
 
 ## ROSC 난수 비트
 
-`lab/flash-boot/rosc_random.c`는 ROSC RANDOMBIT(0x4006001c bit 0, 2.17.5)를 읽기 간격별로 10만 번 읽어 1의 비율과 이웃 비트가 바뀐 비율을 1000분율로 보냅니다. `make MAIN=rosc_random.c`로 빌드합니다. 데이터시트는 이 비트가 보안 용도의 난수 요건을 만족하지 않는다고 밝힙니다.
+`lab/rosc_random.c`는 ROSC RANDOMBIT(0x4006001c bit 0, 2.17.5)를 읽기 간격별로 10만 번 읽어 1의 비율과 이웃 비트가 바뀐 비율을 1000분율로 보냅니다. `make MAIN=rosc_random.c`로 빌드합니다. 데이터시트는 이 비트가 보안 용도의 난수 요건을 만족하지 않는다고 밝힙니다.
 
 | 읽기 사이 빈 루프 | 1의 비율 | 바뀐 비율 |
 | --- | --- | --- |
@@ -528,7 +528,7 @@ clk_rtc와 TIMER가 모두 XOSC에서 나오므로 간격이 정확히 1000000us
 
 ## interpolator
 
-`lab/flash-boot/interp.c`는 SIO INTERP0(0xd0000080~)으로 데이터시트 2.3.1.6에 실린 pico-examples `hello_interp`의 세 예제를 레지스터로 재현하고, 데이터시트에 적힌 출력과 대조합니다. `make MAIN=interp.c`로 빌드합니다. SDK `interp_default_config`에 해당하는 CTRL 값은 SHIFT 0, MASK_LSB 0, MASK_MSB 31입니다.
+`lab/interp.c`는 SIO INTERP0(0xd0000080~)으로 데이터시트 2.3.1.6에 실린 pico-examples `hello_interp`의 세 예제를 레지스터로 재현하고, 데이터시트에 적힌 출력과 대조합니다. `make MAIN=interp.c`로 빌드합니다. SDK `interp_default_config`에 해당하는 CTRL 값은 SHIFT 0, MASK_LSB 0, MASK_MSB 31입니다.
 
 | 예제 | 설정 | 결과 |
 | --- | --- | --- |
@@ -540,7 +540,7 @@ clk_rtc와 TIMER가 모두 XOSC에서 나오므로 간격이 정확히 1000000us
 
 ## PIO UART
 
-`lab/flash-boot/pio_uart.c`는 UART0를 끄고 PIO0의 SM0(송신, GPIO0)과 SM1(수신, GPIO1)로 8n1 115200 UART를 만듭니다. 받은 바이트를 돌려보내고, CR을 받으면 받은 바이트 수와 framing 오류 수를 보냅니다. `make MAIN=pio_uart.c`로 빌드합니다.
+`lab/pio_uart.c`는 UART0를 끄고 PIO0의 SM0(송신, GPIO0)과 SM1(수신, GPIO1)로 8n1 115200 UART를 만듭니다. 받은 바이트를 돌려보내고, CR을 받으면 받은 바이트 수와 framing 오류 수를 보냅니다. `make MAIN=pio_uart.c`로 빌드합니다.
 
 프로그램은 데이터시트 3.6.3·3.6.4에 실린 pico-examples `uart_tx`와 `uart_rx`(framing 검사 포함)를 Table 366 형식으로 직접 인코딩했습니다. 두 프로그램 모두 한 비트를 SM 8사이클로 보내고 받으므로 SM 클럭은 115200 × 8입니다.
 
@@ -578,7 +578,7 @@ SM0을 켜고 `set pins, 1`로 TX를 high로 둔 뒤에 GPIO0·1의 FUNCSEL을 U
 
 ## DMA로 PWM 밝기 반복
 
-`lab/flash-boot/dma_pwm.c`는 PWM 밝기 표를 DMA가 계속 옮기게 하고 CPU는 `wfi`로 잠듭니다. `make MAIN=dma_pwm.c`로 빌드합니다.
+`lab/dma_pwm.c`는 PWM 밝기 표를 DMA가 계속 옮기게 하고 CPU는 `wfi`로 잠듭니다. `make MAIN=dma_pwm.c`로 빌드합니다.
 
 | 구성 | 설정 |
 | --- | --- |
@@ -598,7 +598,7 @@ SM0을 켜고 `set pins, 1`로 TX를 high로 둔 뒤에 GPIO0·1의 FUNCSEL을 U
 
 ## ADC 연속 변환과 DMA
 
-`lab/flash-boot/adc_dma.c`는 온도 센서 채널을 CS START_MANY로 연속 변환하고, FIFO에 결과가 들어올 때마다 DREQ_ADC(36)로 DMA가 16비트씩 SRAM으로 옮깁니다. 1만 개를 받는 데 걸린 시간을 TIMER로 잽니다. `make MAIN=adc_dma.c`로 빌드합니다.
+`lab/adc_dma.c`는 온도 센서 채널을 CS START_MANY로 연속 변환하고, FIFO에 결과가 들어올 때마다 DREQ_ADC(36)로 DMA가 16비트씩 SRAM으로 옮깁니다. 1만 개를 받는 데 걸린 시간을 TIMER로 잽니다. `make MAIN=adc_dma.c`로 빌드합니다.
 
 | 레지스터 | 값 |
 | --- | --- |
@@ -615,7 +615,7 @@ clk_adc 48MHz에서 변환 하나가 96사이클이라는 데이터시트 값(50
 
 ## HardFault 보고
 
-`lab/flash-boot/fault.c`는 HardFault를 일부러 내고, 예외 진입 때 스택에 쌓인 r0~r3, r12, lr, pc, xPSR을 UART로 보냅니다. 보고한 뒤 watchdog으로 재부팅해 SCRATCH0/1에 둔 순번으로 다음 경우를 실행합니다. `make MAIN=fault.c`로 빌드합니다.
+`lab/fault.c`는 HardFault를 일부러 내고, 예외 진입 때 스택에 쌓인 r0~r3, r12, lr, pc, xPSR을 UART로 보냅니다. 보고한 뒤 watchdog으로 재부팅해 SCRATCH0/1에 둔 순번으로 다음 경우를 실행합니다. `make MAIN=fault.c`로 빌드합니다.
 
 핸들러 `isr_hardfault`는 naked 함수로, EXC_RETURN(lr) bit 2가 1이면 PSP, 0이면 MSP를 r0에 넣고 C 함수 `hardfault_report`로 갑니다. 쌓이는 레지스터의 순서와 EXC_RETURN의 의미는 ARMv6-M 아키텍처 규칙이고 RP2040 데이터시트에는 없습니다.
 
@@ -632,7 +632,7 @@ MPU는 영역 0을 256바이트 정렬 배열에 두고 RASR SIZE 7(2^8 = 256바
 
 ## SLEEP과 DORMANT
 
-`lab/flash-boot/sleep_dormant.c`는 두 저전력 상태를 차례로 시험합니다. `make MAIN=sleep_dormant.c`로 빌드합니다. 전류는 재지 않았으므로 전력이 줄었는지는 판정하지 않고, 클럭이 멈췄는지만 봅니다.
+`lab/sleep_dormant.c`는 두 저전력 상태를 차례로 시험합니다. `make MAIN=sleep_dormant.c`로 빌드합니다. 전류는 재지 않았으므로 전력이 줄었는지는 판정하지 않고, 클럭이 멈췄는지만 봅니다.
 
 SLEEP은 두 코어가 모두 WFI/WFE이고 DMA가 쉴 때 들어가며, 그동안 클럭 게이트가 WAKE_ENx 대신 SLEEP_ENx를 따릅니다(2.11.2). 핀에 연결하지 않은 PWM 슬라이스 2를 125MHz / 255로 돌리고, TIMER 알람 0으로 50ms 뒤 깨어나 그동안 CTR이 움직인 양을 셉니다. core1은 bootrom 안에서 WFE로 잠들어 있습니다.
 
@@ -662,7 +662,7 @@ DORMANT에서는 모든 발진기가 멈추고 GPIO 이벤트나 RTC 인터럽�
 
 ## SysTick·PendSV 문맥 전환
 
-`lab/flash-boot/threads.c`는 SysTick 1ms마다 PendSV를 걸고, PendSV 핸들러가 두 작업의 r4~r11과 PSP를 바꿔 번갈아 실행합니다. `make MAIN=threads.c`로 빌드합니다.
+`lab/threads.c`는 SysTick 1ms마다 PendSV를 걸고, PendSV 핸들러가 두 작업의 r4~r11과 PSP를 바꿔 번갈아 실행합니다. `make MAIN=threads.c`로 빌드합니다.
 
 | 레지스터 | 주소 | 값 |
 | --- | --- | --- |
@@ -687,7 +687,7 @@ SIO 나눗셈기는 작업 0만 씁니다. 두 작업이 함께 쓰면 전환 �
 
 ## flash SFDP와 고유 ID
 
-`lab/flash-boot/flash_id.c`는 flash 칩에 명령을 직접 보내 JEDEC ID(0x9f), SFDP(0x5a), 고유 ID(0x4b)를 읽습니다. `make MAIN=flash_id.c`로 빌드합니다. 전송 방식은 `tools/jedec-id/main.c`와 같고, flash 부팅 기록처럼 SRAM 함수에서 인터럽트를 끄고 실행한 뒤 SRAM에 복사한 boot2로 XIP를 되살립니다. 마지막에 XIP로 읽은 0x100000fc가 0x7a4eb274여서 XIP 복귀를 확인했습니다.
+`lab/flash_id.c`는 flash 칩에 명령을 직접 보내 JEDEC ID(0x9f), SFDP(0x5a), 고유 ID(0x4b)를 읽습니다. `make MAIN=flash_id.c`로 빌드합니다. 전송 방식은 `tools/jedec-id/main.c`와 같고, flash 부팅 기록처럼 SRAM 함수에서 인터럽트를 끄고 실행한 뒤 SRAM에 복사한 boot2로 XIP를 되살립니다. 마지막에 XIP로 읽은 0x100000fc가 0x7a4eb274여서 XIP 복귀를 확인했습니다.
 
 | 명령 | 보낸 바이트 | 받은 값 |
 | --- | --- | --- |
@@ -714,7 +714,7 @@ SIO 나눗셈기는 작업 0만 씁니다. 두 작업이 함께 쓰면 전환 �
 
 ## GPIO 인터럽트와 우선순위
 
-`lab/flash-boot/gpio_irq.c`는 파랑 LED 핀 GPIO25를 SIO 출력으로 0과 1로 바꿔 같은 핀에 엣지를 만들고, IO_BANK0 인터럽트(IRQ 13)를 봅니다. `make MAIN=gpio_irq.c`로 빌드합니다. 외부 배선은 쓰지 않습니다. 패드 리셋값 0x56에 IE(bit 6)가 들어 있어 출력 중에도 같은 핀의 입력을 읽습니다.
+`lab/gpio_irq.c`는 파랑 LED 핀 GPIO25를 SIO 출력으로 0과 1로 바꿔 같은 핀에 엣지를 만들고, IO_BANK0 인터럽트(IRQ 13)를 봅니다. `make MAIN=gpio_irq.c`로 빌드합니다. 외부 배선은 쓰지 않습니다. 패드 리셋값 0x56에 IE(bit 6)가 들어 있어 출력 중에도 같은 핀의 입력을 읽습니다.
 
 처음에는 핀을 구동하지 않으려고 GPIO26 CTRL의 INOVER(bit 17:16)로 입력만 바꿨지만 인터럽트에 반영되지 않았습니다.
 
@@ -761,7 +761,7 @@ GPIO25 INTR3 비트(bit 7:4)는 인터럽트를 켜지 않고 읽었습니다.
 
 ## watchdog 부팅
 
-bootrom은 POR·BOR가 아닌 리셋 뒤 watchdog SCRATCH4~7을 보고, 값이 맞으면 flash 부팅 대신 적힌 주소로 갑니다(2.8.1.1). `lab/flash-boot/watchdog_boot.c`는 SRAM에 둔 함수로 들어간 뒤 그 순간의 상태를 scratch에 남기고, 다시 리셋해 일반 flash 부팅으로 돌아와 그 값을 보냅니다. `make MAIN=watchdog_boot.c`로 빌드합니다.
+bootrom은 POR·BOR가 아닌 리셋 뒤 watchdog SCRATCH4~7을 보고, 값이 맞으면 flash 부팅 대신 적힌 주소로 갑니다(2.8.1.1). `lab/watchdog_boot.c`는 SRAM에 둔 함수로 들어간 뒤 그 순간의 상태를 scratch에 남기고, 다시 리셋해 일반 flash 부팅으로 돌아와 그 값을 보냅니다. `make MAIN=watchdog_boot.c`로 빌드합니다.
 
 | 레지스터 | 쓴 값 |
 | --- | --- |
@@ -789,7 +789,7 @@ PSM_WDSEL에 SRAM0~5가 들어 있었지만 리셋 전에 `.data`로 복사해 �
 
 ## SRAM과 XIP 속도
 
-`lab/flash-boot/xip_speed.c`는 같은 본문의 함수를 flash(`.text`)와 SRAM(`.ramfunc`)에 하나씩 두고 SysTick 클럭 수로 잽니다. `make MAIN=xip_speed.c`로 빌드합니다. 재는 함수와 데이터 합 함수는 SRAM에 있어, 캐시를 비워도 재는 코드 자체는 flash를 읽지 않습니다. 인터럽트는 끄고 잽니다. 각 경우 XIP CTR_HIT(0x1400000c)와 CTR_ACC(0x14000010)를 0으로 지운 뒤의 증가분도 봅니다.
+`lab/xip_speed.c`는 같은 본문의 함수를 flash(`.text`)와 SRAM(`.ramfunc`)에 하나씩 두고 SysTick 클럭 수로 잽니다. `make MAIN=xip_speed.c`로 빌드합니다. 재는 함수와 데이터 합 함수는 SRAM에 있어, 캐시를 비워도 재는 코드 자체는 flash를 읽지 않습니다. 인터럽트는 끄고 잽니다. 각 경우 XIP CTR_HIT(0x1400000c)와 CTR_ACC(0x14000010)를 0으로 지운 뒤의 증가분도 봅니다.
 
 코드는 xorshift 200회 루프이고, 역어셈블로 두 사본의 명령이 같은 것을 확인했습니다(0x1c바이트).
 
@@ -822,7 +822,7 @@ PSM_WDSEL에 SRAM0~5가 들어 있었지만 리셋 전에 `.data`로 복사해 �
 
 ## core1이 도는 동안 flash 쓰기
 
-`lab/flash-boot/flash_core1.c`는 core1을 깨워 루프를 돌리고, 그동안 core0이 flash 섹터(offset 0x1fe000)를 지우고 한 페이지를 씁니다. `make MAIN=flash_core1.c`로 빌드합니다. 0x1ff000 섹터는 flash 부팅 기록이 쓰므로 그 앞 섹터를 씁니다.
+`lab/flash_core1.c`는 core1을 깨워 루프를 돌리고, 그동안 core0이 flash 섹터(offset 0x1fe000)를 지우고 한 페이지를 씁니다. `make MAIN=flash_core1.c`로 빌드합니다. 0x1ff000 섹터는 flash 부팅 기록이 쓰므로 그 앞 섹터를 씁니다.
 
 flash 명령 동안에는 XIP를 쓸 수 없으므로 core1의 코드(`.ramfunc`, 0x20000001), 스택, 변수를 모두 SRAM에 둡니다. 역어셈블로 core1 루프와 리터럴 풀에 flash 주소가 없는 것을 확인했습니다. core1은 TIMERAWL을 읽으며 루프 횟수와 루프 사이 최대 간격을 셉니다. pico-sdk `hardware/flash.h`는 다른 코어가 flash에서 실행 중이면 이 함수들이 안전하지 않다고 적고, 방법 하나로 `multicore_lockout`을 듭니다. core1이 flash 명령 중에 XIP를 읽는 경우는 보드가 멈추면 USB 재연결로만 복구되므로 시험하지 않았습니다.
 
@@ -847,7 +847,7 @@ core0이 SRAM에서 명령을 읽거나 TIMER를 읽으면 core1이 느려지고
 
 ## 코어별 NVIC
 
-두 코어는 NVIC를 하나씩 따로 가집니다(2.3.2). `lab/flash-boot/core1_irq.c`는 core1이 자기 NVIC에서 SIO_IRQ_PROC1(IRQ 16), TIMER_IRQ_1, TIMER_IRQ_2를 켜고, core0은 board.c의 UART0(IRQ 20)와 뒤에서 켜는 TIMER_IRQ_2만 씁니다. `make MAIN=core1_irq.c`로 빌드합니다. 두 코어는 같은 벡터 테이블(0x10000100)을 쓰고, 핸들러가 SIO CPUID로 어느 코어에서 돌았는지 나눠 셉니다.
+두 코어는 NVIC를 하나씩 따로 가집니다(2.3.2). `lab/core1_irq.c`는 core1이 자기 NVIC에서 SIO_IRQ_PROC1(IRQ 16), TIMER_IRQ_1, TIMER_IRQ_2를 켜고, core0은 board.c의 UART0(IRQ 20)와 뒤에서 켜는 TIMER_IRQ_2만 씁니다. `make MAIN=core1_irq.c`로 빌드합니다. 두 코어는 같은 벡터 테이블(0x10000100)을 쓰고, 핸들러가 SIO CPUID로 어느 코어에서 돌았는지 나눠 셉니다.
 
 | 시험 | core0 핸들러 | core1 핸들러 |
 | --- | --- | --- |
@@ -862,7 +862,7 @@ core0이 SRAM에서 명령을 읽거나 TIMER를 읽으면 core1이 느려지고
 
 ## USB 대용량 저장장치
 
-`lab/flash-boot/usb_msc.c`는 USB MSC(Bulk-Only Transport, SCSI) 장치로, 128섹터(64KB) 읽기 전용 FAT12 디스크를 보입니다. `make MAIN=usb_msc.c`로 빌드합니다. 장치 쪽 레지스터 처리와 EP0 제어 전송은 USB CDC와 같고, 인터페이스 하나(class 0x08, subclass 0x06, protocol 0x50)에 EP1 bulk IN·OUT 64바이트를 둡니다. VID:PID는 CDC와 같은 1209:0001이고 bcdDevice를 2.00으로 다르게 둡니다.
+`lab/usb_msc.c`는 USB MSC(Bulk-Only Transport, SCSI) 장치로, 128섹터(64KB) 읽기 전용 FAT12 디스크를 보입니다. `make MAIN=usb_msc.c`로 빌드합니다. 장치 쪽 레지스터 처리와 EP0 제어 전송은 USB CDC와 같고, 인터페이스 하나(class 0x08, subclass 0x06, protocol 0x50)에 EP1 bulk IN·OUT 64바이트를 둡니다. VID:PID는 CDC와 같은 1209:0001이고 bcdDevice를 2.00으로 다르게 둡니다.
 
 섹터 내용은 저장하지 않고 READ(10)이 올 때 64바이트씩 만듭니다.
 
@@ -905,7 +905,7 @@ HID는 보드가 키 입력을 보내지 않는 vendor 정의 장치로 시험�
 
 ## 오버클럭과 코어 전압
 
-데이터시트의 clk_sys 최대는 모든 공정·전압·온도 조건에서 133MHz이고, VREG VSEL을 1.15V로 올리면 200MHz가 된다고 적습니다(2.15.3 NOTE). `lab/flash-boot/overclock.c`는 그 위로 clk_sys를 단계별로 올리며 어디까지 계산이 맞는지 봅니다. `make MAIN=overclock.c`로 빌드합니다. 전압은 데이터시트가 적은 1.10V(기본)와 1.15V만 쓰고, 주파수 상한은 400MHz로 두었습니다. 데이터시트 보장 범위 밖의 결과이므로 이 보드 한 개, 상온에서의 값입니다.
+데이터시트의 clk_sys 최대는 모든 공정·전압·온도 조건에서 133MHz이고, VREG VSEL을 1.15V로 올리면 200MHz가 된다고 적습니다(2.15.3 NOTE). `lab/overclock.c`는 그 위로 clk_sys를 단계별로 올리며 어디까지 계산이 맞는지 봅니다. `make MAIN=overclock.c`로 빌드합니다. 전압은 데이터시트가 적은 1.10V(기본)와 1.15V만 쓰고, 주파수 상한은 400MHz로 두었습니다. 데이터시트 보장 범위 밖의 결과이므로 이 보드 한 개, 상온에서의 값입니다.
 
 | 레지스터 | 값 |
 | --- | --- |
@@ -940,7 +940,7 @@ watchdog 리셋 뒤 VREG는 0x10b1(ROK, VSEL 1.10V, EN)이었습니다. 1.15V에
 
 ## XIP 캐시를 SRAM으로
 
-XIP CTRL(0x14000000)의 EN(bit 0)을 0으로 두면 캐시 데이터 메모리 16KB를 0x15000000에서 SRAM처럼 읽고 쓸 수 있습니다(2.6.3.1). `lab/flash-boot/cache_sram.c`는 두 번 부팅하며 이를 봅니다. `make MAIN=cache_sram.c`로 빌드합니다.
+XIP CTRL(0x14000000)의 EN(bit 0)을 0으로 두면 캐시 데이터 메모리 16KB를 0x15000000에서 SRAM처럼 읽고 쓸 수 있습니다(2.6.3.1). `lab/cache_sram.c`는 두 번 부팅하며 이를 봅니다. `make MAIN=cache_sram.c`로 빌드합니다.
 
 1회째 부팅에서는 캐시를 끄고, 16KB에 xorshift 값을 쓴 뒤 다시 읽어 비교합니다. 같은 SRAM 함수로 main SRAM 16KB도 시험하고 SysTick 클럭 수를 비교합니다. 그 뒤 캐시를 끈 채 watchdog으로 리셋합니다.
 
@@ -965,7 +965,7 @@ XIP CTRL(0x14000000)의 EN(bit 0)을 0으로 두면 캐시 데이터 메모리 1
 
 ## SPI와 UART 내부 루프백
 
-`lab/flash-boot/loopback.c`는 핀을 연결하지 않고 칩 안에서 송신을 수신으로 돌려 SPI0과 UART1을 시험합니다. `make MAIN=loopback.c`로 빌드합니다. 두 블록 모두 clk_peri(XOSC 12MHz)를 씁니다. 값은 LCG로 만들고, 받는 쪽에서 같은 순서로 다시 만들어 비교합니다.
+`lab/loopback.c`는 핀을 연결하지 않고 칩 안에서 송신을 수신으로 돌려 SPI0과 UART1을 시험합니다. `make MAIN=loopback.c`로 빌드합니다. 두 블록 모두 clk_peri(XOSC 12MHz)를 씁니다. 값은 LCG로 만들고, 받는 쪽에서 같은 순서로 다시 만들어 비교합니다.
 
 | 블록 | 루프백 비트 |
 | --- | --- |
@@ -999,7 +999,7 @@ SDK 계산을 따라 정수부가 0이 되면 분주값을 1로 묶으므로, cl
 
 ## RTC 알람과 DORMANT
 
-DORMANT에서는 GPIO 이벤트나 RTC 인터럽트로 깨어날 수 있지만, RTC로 깨우려면 RTC가 외부 클럭으로 돌아야 합니다(2.11.3). 외부 클럭 입력은 GPIN0(GPIO20)과 GPIN1(GPIO22)입니다(2.19.2 기능 표). 이 두 핀은 XIAO 헤더 11핀에 없는 것으로 알고 있으나 이번에 회로도로 확인하지는 않았습니다. `lab/flash-boot/rtc_dormant.c`는 clk_rtc를 XOSC / 256(46875Hz)으로 둔 RTC가 DORMANT 동안 멈추는지 봅니다. `make MAIN=rtc_dormant.c`로 빌드합니다.
+DORMANT에서는 GPIO 이벤트나 RTC 인터럽트로 깨어날 수 있지만, RTC로 깨우려면 RTC가 외부 클럭으로 돌아야 합니다(2.11.3). 외부 클럭 입력은 GPIN0(GPIO20)과 GPIN1(GPIO22)입니다(2.19.2 기능 표). 이 두 핀은 XIAO 헤더 11핀에 없는 것으로 알고 있으나 이번에 회로도로 확인하지는 않았습니다. `lab/rtc_dormant.c`는 clk_rtc를 XOSC / 256(46875Hz)으로 둔 RTC가 DORMANT 동안 멈추는지 봅니다. `make MAIN=rtc_dormant.c`로 빌드합니다.
 
 RTC를 00:00:00으로 맞추고, IRQ_SETUP_1에 SEC_ENA와 초 2, IRQ_SETUP_0에 MATCH_ENA를 쓰고, INTE를 켭니다. DORMANT 진입과 GPIO1 깨움 순서는 SLEEP과 DORMANT 절과 같고, PC는 dormant 진입 줄을 받고 5초 뒤 0x00을 보냅니다.
 
@@ -1013,7 +1013,7 @@ RTC는 DORMANT 5초 동안 멈췄고 알람으로 깨어나지 않았습니다. 
 
 ## DMA와 PIO0·PIO1
 
-`lab/flash-boot/pio_dma.c`는 PIO0과 PIO1의 SM0에 같은 3명령 프로그램을 두고, DMA로 워드를 넣고 꺼냅니다. `make MAIN=pio_dma.c`로 빌드합니다. 지금까지의 PIO 시험은 PIO0만 썼습니다.
+`lab/pio_dma.c`는 PIO0과 PIO1의 SM0에 같은 3명령 프로그램을 두고, DMA로 워드를 넣고 꺼냅니다. `make MAIN=pio_dma.c`로 빌드합니다. 지금까지의 PIO 시험은 PIO0만 썼습니다.
 
 | 주소 | 명령 | 동작 |
 | --- | --- | --- |
@@ -1033,7 +1033,7 @@ PIO 하나일 때는 워드당 3클럭으로, 3명령 프로그램 한 바퀴와
 
 ## USB 복합 장치
 
-`lab/flash-boot/usb_composite.c`는 CDC ACM 에코와 MSC 디스크를 장치 하나에 넣습니다. `make MAIN=usb_composite.c`로 빌드합니다. CDC 처리는 USB CDC 절, MSC 처리는 USB 대용량 저장장치 절과 같고 엔드포인트 번호와 디스크립터만 다릅니다.
+`lab/usb_composite.c`는 CDC ACM 에코와 MSC 디스크를 장치 하나에 넣습니다. `make MAIN=usb_composite.c`로 빌드합니다. CDC 처리는 USB CDC 절, MSC 처리는 USB 대용량 저장장치 절과 같고 엔드포인트 번호와 디스크립터만 다릅니다.
 
 | 항목 | 값 |
 | --- | --- |
@@ -1059,7 +1059,7 @@ IAD의 필드 8개(8바이트)와 타입 11(0x0b)은 USB-IF IAD ECN과 같습니
 
 ## USB HID 키보드
 
-`lab/flash-boot/usb_hid.c`는 HID boot 키보드입니다. `make MAIN=usb_hid.c`로 빌드합니다. 키는 보드의 BOOT 버튼 하나이고 Caps Lock(사용 코드 0x39)을 보냅니다. 호스트가 보내는 LED 상태를 받아 초록 LED에 Num Lock, 파랑 LED에 Caps Lock을 보입니다. UART로 'N'을 받으면 Num Lock(0x53)을 한 번 눌렀다 뗍니다. 보내는 키는 이 두 개뿐이라 포커스 창에 글자가 들어가지 않습니다. VID:PID는 1209:0001, bcdDevice는 3.00입니다.
+`lab/usb_hid.c`는 HID boot 키보드입니다. `make MAIN=usb_hid.c`로 빌드합니다. 키는 보드의 BOOT 버튼 하나이고 Caps Lock(사용 코드 0x39)을 보냅니다. 호스트가 보내는 LED 상태를 받아 초록 LED에 Num Lock, 파랑 LED에 Caps Lock을 보입니다. UART로 'N'을 받으면 Num Lock(0x53)을 한 번 눌렀다 뗍니다. 보내는 키는 이 두 개뿐이라 포커스 창에 글자가 들어가지 않습니다. VID:PID는 1209:0001, bcdDevice는 3.00입니다.
 
 | 항목 | 값 |
 | --- | --- |
