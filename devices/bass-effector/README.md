@@ -18,12 +18,13 @@
 
 | 경로 | 내용 |
 |---|---|
-| `lib/effector_core/` | 신호 처리와 시리얼 콘솔. 플랫폼 헤더가 없어 PC에서 테스트한다 |
-| `src/main.cpp` | Daisy Seed3 층. libDaisy 오디오 콜백과 USB CDC |
-| `lib/libDaisy/` | libDaisy 서브모듈. 고정 커밋 265aae3e(v8.1.0에서 19커밋 뒤), 하위 서브모듈 6개 포함 약 309MB |
-| `test/` | 네이티브 테스트 |
-| `tools/static_gain.cpp` | 실기기 T9 대조값 계산 |
-| `tools/offline_render.cpp`, `wav_file`, `render_pipeline` | DI 녹음을 코어에 통과시키는 오프라인 청음 도구 |
+| `firmware/` | C++ 펌웨어와 PC용 테스트·도구. `Makefile`은 Seed3 펌웨어, `CMakeLists.txt`는 PC 빌드(`build-native/`) |
+| `firmware/lib/effector_core/` | 신호 처리와 시리얼 콘솔. 플랫폼 헤더가 없어 PC에서 테스트한다 |
+| `firmware/src/main.cpp` | Daisy Seed3 층. libDaisy 오디오 콜백과 USB CDC |
+| `firmware/lib/libDaisy/` | libDaisy 서브모듈. 고정 커밋 265aae3e(v8.1.0에서 19커밋 뒤), 하위 서브모듈 6개 포함 약 309MB |
+| `firmware/test/` | 네이티브 테스트 |
+| `firmware/tools/static_gain.cpp` | 실기기 T9 대조값 계산 |
+| `firmware/tools/offline_render.cpp`, `wav_file`, `render_pipeline` | DI 녹음을 코어에 통과시키는 오프라인 청음 도구 |
 | `hardware/` | KiCad 회로도와 생성기, 넷리스트 |
 | `hardware/spice/` | ngspice 시뮬레이션. 결과는 회로 설계 문서 12절 |
 | `hardware/gen_spice.py`, `hardware/ngspice_run.py` | BLOCKS에서 SPICE 넷리스트 생성(`hardware/spice/generated/`), ngspice 실행과 결과 읽기 |
@@ -31,8 +32,9 @@
 | `hardware/enclosure.py`, `hardware/enclosure/` | 케이스 기구 기준과 간섭 검사, 타공 도면·기판 영역 SVG |
 | `hardware/pinmap.py` | Seed3 핀 능력 표와 멀티 이펙터 플랫폼 핀 배정 |
 | `hardware/platform_blocks.py`, `hardware/platform.kicad_sch` | 멀티 이펙터 플랫폼 회로 블록과 회로도. 값의 근거는 [docs/multi-platform-schematic.md](docs/multi-platform-schematic.md) |
-| `hardware/designs/` | 케이스 설계(`compressor_1590c`, `platform_1590r1`) |
+| `hardware/designs/` | 케이스 설계(`platform_1590r1`, 악보 페달 `page_pedal_1590bb`). 컴프레서 설계 `compressor_1590c`는 `enclosure.py` 안에 있다 |
 | `hardware/tests/` | 설계 검증 도구 테스트 |
+| `measurements/` | 단계별 실측 기록 |
 
 ## 회로도
 
@@ -65,16 +67,16 @@
 
 CMake와 g++로 돌린다. 저장소 루트에서 실행한다.
 
-    cmake -S devices/bass-effector -B devices/bass-effector/build -DCMAKE_BUILD_TYPE=Release
-    cmake --build devices/bass-effector/build
-    devices/bass-effector/build/native_tests
+    cmake -S devices/bass-effector/firmware -B devices/bass-effector/firmware/build-native -DCMAKE_BUILD_TYPE=Release
+    cmake --build devices/bass-effector/firmware/build-native
+    devices/bass-effector/firmware/build-native/native_tests
 
 ## 오프라인 청음
 
 스칼렛 INST, 게인 최소로 녹음한 48kHz WAV(16/24/32비트 PCM 또는 32비트 float, 첫 채널만 씀)를 코어에
-통과시킨다. 네이티브 테스트와 같은 빌드로 `devices/bass-effector/build/offline_render`가 생긴다.
+통과시킨다. 네이티브 테스트와 같은 빌드로 `devices/bass-effector/firmware/build-native/offline_render`가 생긴다.
 
-    ./effector/build/offline_render di.wav out.wav --dynamic-range 100 --seed 1 \
+    devices/bass-effector/firmware/build-native/offline_render di.wav out.wav --dynamic-range 100 --seed 1 \
         --command "input 0.5" --command "ratio 0.6"
 
 - 입력은 -4.7dB로 페달 ADC 레벨(풀스케일 +17.2dBu)에 맞춘 뒤 처리하고, 출력은 +4.7dB로 되돌린다.
@@ -91,15 +93,15 @@ CMake와 g++로 돌린다. 저장소 루트에서 실행한다.
 처음 한 번: 서브모듈을 받고 libDaisy를 빌드한다. `arm-none-eabi-gcc`, `make`, `dfu-util`이 필요하다.
 
     git submodule update --init --recursive --depth 1
-    make -C devices/bass-effector/lib/libDaisy -j
+    make -C devices/bass-effector/firmware/lib/libDaisy -j
 
-펌웨어 빌드와 업로드. 명령은 `devices/bass-effector/`에서 실행한다.
+펌웨어 빌드와 업로드. 명령은 `devices/bass-effector/firmware/`에서 실행한다.
 
     make
     make program-dfu
 
 `program-dfu`는 Seed3가 DFU 모드일 때만 된다. 동작 중이면 콘솔에서 `dfu`를 입력하고, 응답이 없으면 BOOT를 누른 채
-RESET을 눌렀다 뗀다. 펌웨어는 내부 플래시 128KB에 들어가며 현재 약 107KB다. 넘어서면 libDaisy 부트로더로
+RESET을 눌렀다 뗀다. 펌웨어는 내부 플래시 128KB에 들어가며 2026-12-09 빌드 기준 122,504B(93%)다. 넘어서면 libDaisy 부트로더로
 QSPI에서 실행하는 방식(`APP_TYPE = BOOT_QSPI`)으로 바꾼다.
 
 ## 시리얼 콘솔

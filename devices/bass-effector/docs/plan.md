@@ -60,7 +60,7 @@ PSRAM(8MB)을 쓴다.
 - 이전 Seed Rev7과 Seed2 DFM은 코덱이 PCM3060(ADC 다이내믹 레인지 99dB)이다. Seed3는 MCU와 메모리가 같고
   코덱과 USB-C가 바뀌었으며 핀 호환이다(libDaisy `daisy_seed.h`)
 - Daisy는 2026-03~06에 메모리 수급 문제로 생산을 멈췄다가 외주 생산으로 재개했다
-- `effector_core`는 Arduino 헤더가 없어 그대로 옮기고, Teensy 전용 층(`devices/bass-effector/src`)을 다시 짠다
+- `effector_core`는 Arduino 헤더가 없어 그대로 옮기고, Teensy 전용 층(`devices/bass-effector/firmware/src`)을 다시 짠다
 - Seed3 데이터시트로 확인한 것(설계서 4.2~4.4절): 오디오 입력 ±1.8V로 모듈 안에서 AC 커플링, 출력 0dBFS 1Vrms,
   VIN 4~17V. TAC5242는 핀 제어라 소프트웨어 입력 게인이 없어 Input 노브는 디지털 게인만 쓴다. 아날로그 앞단은
   +17dBu 체인(더블러 레일)을 유지하고 7805는 뺀다. 케이스는 1590BB 유지(09-16 높이 검토에서 1590C로 바꿈), 펌웨어는 libDaisy Makefile과 USB DFU

@@ -4,7 +4,7 @@
 
 **Goal:** Seed3와 DigiKey 주문 품번을 확정하고, Daisy Seed3로 디지털 경로(컴프레서 펌웨어)를 만들어 설계서 1단계 측정(M2, T5, T7, T8, T9, T15)을 통과시킨다.
 
-**Architecture:** 신호 처리 로직과 시리얼 콘솔은 플랫폼 헤더가 없는 코어 라이브러리(`devices/bass-effector/lib/effector_core`)에 두고 PC에서 CMake와 g++로 테스트한다. Seed3 펌웨어(`devices/bass-effector/src/main.cpp`)는 libDaisy 오디오 콜백이 코어를 부르고 USB CDC를 콘솔에 잇는 얇은 층이고, 1단계에는 노브 대신 시리얼 명령으로 파라미터를 넣는다.
+**Architecture:** 신호 처리 로직과 시리얼 콘솔은 플랫폼 헤더가 없는 코어 라이브러리(`devices/bass-effector/firmware/lib/effector_core`)에 두고 PC에서 CMake와 g++로 테스트한다. Seed3 펌웨어(`devices/bass-effector/firmware/src/main.cpp`)는 libDaisy 오디오 콜백이 코어를 부르고 USB CDC를 콘솔에 잇는 얇은 층이고, 1단계에는 노브 대신 시리얼 명령으로 파라미터를 넣는다.
 
 **Tech Stack:** C++17, CMake 3.16 이상, g++ (네이티브 테스트), libDaisy(서브모듈, 커밋 265aae3)와 arm-none-eabi-gcc, make, dfu-util(Seed3 빌드·업로드), Audacity(측정)
 
@@ -32,22 +32,22 @@
 
 | 경로 | 책임 |
 |---|---|
-| `devices/bass-effector/CMakeLists.txt` | 네이티브 테스트와 도구 빌드 |
-| `devices/bass-effector/Makefile` | Seed3 빌드와 DFU 업로드. libDaisy core Makefile 포함 |
-| `devices/bass-effector/lib/libDaisy/` | libDaisy 서브모듈(고정 커밋) |
+| `devices/bass-effector/firmware/CMakeLists.txt` | 네이티브 테스트와 도구 빌드 |
+| `devices/bass-effector/firmware/Makefile` | Seed3 빌드와 DFU 업로드. libDaisy core Makefile 포함 |
+| `devices/bass-effector/firmware/lib/libDaisy/` | libDaisy 서브모듈(고정 커밋) |
 | `devices/bass-effector/README.md` | 빌드·업로드·테스트 명령 |
-| `devices/bass-effector/lib/effector_core/src/dc_blocker.{h,cpp}` | 1차 DC 제거 필터 |
-| `devices/bass-effector/lib/effector_core/src/compressor.{h,cpp}` | RMS 검출 컴프레서, 사이드체인 HPF |
-| `devices/bass-effector/lib/effector_core/src/meter.{h,cpp}` | 감쇠 미터 8칸과 클립 점멸 |
-| `devices/bass-effector/lib/effector_core/src/parameter_mapping.{h,cpp}` | 노브 값 → 파라미터 |
-| `devices/bass-effector/test/check.h`, `test_main.cpp`, `signal_helpers.h` | 테스트 하네스와 신호 생성 |
-| `devices/bass-effector/test/test_*.cpp` | 코어 단위 테스트 |
-| `devices/bass-effector/test/reference/openaudio_compressor.h` | T9 대조군(OpenAudio 식 이식) |
-| `devices/bass-effector/tools/static_gain.cpp` | 실기기 T9 대조값 계산 |
-| `devices/bass-effector/tools/offline_render.cpp`, `wav_file.{h,cpp}`, `render_pipeline.{h,cpp}` | DI 녹음 오프라인 청음(Task 10) |
-| `devices/bass-effector/lib/effector_core/src/effector_processor.{h,cpp}` | DC 제거, 프리게인, 컴프레서, Blend, Output을 한 블록에서 |
-| `devices/bass-effector/lib/effector_core/src/serial_console.{h,cpp}` | 1단계 시리얼 명령. `ConsoleHost`로 플랫폼을 분리 |
-| `devices/bass-effector/src/main.cpp` | Seed3 층. libDaisy 오디오 콜백, USB CDC 링 버퍼, 콘솔 호스트 |
+| `devices/bass-effector/firmware/lib/effector_core/src/dc_blocker.{h,cpp}` | 1차 DC 제거 필터 |
+| `devices/bass-effector/firmware/lib/effector_core/src/compressor.{h,cpp}` | RMS 검출 컴프레서, 사이드체인 HPF |
+| `devices/bass-effector/firmware/lib/effector_core/src/meter.{h,cpp}` | 감쇠 미터 8칸과 클립 점멸 |
+| `devices/bass-effector/firmware/lib/effector_core/src/parameter_mapping.{h,cpp}` | 노브 값 → 파라미터 |
+| `devices/bass-effector/firmware/test/check.h`, `test_main.cpp`, `signal_helpers.h` | 테스트 하네스와 신호 생성 |
+| `devices/bass-effector/firmware/test/test_*.cpp` | 코어 단위 테스트 |
+| `devices/bass-effector/firmware/test/reference/openaudio_compressor.h` | T9 대조군(OpenAudio 식 이식) |
+| `devices/bass-effector/firmware/tools/static_gain.cpp` | 실기기 T9 대조값 계산 |
+| `devices/bass-effector/firmware/tools/offline_render.cpp`, `wav_file.{h,cpp}`, `render_pipeline.{h,cpp}` | DI 녹음 오프라인 청음(Task 10) |
+| `devices/bass-effector/firmware/lib/effector_core/src/effector_processor.{h,cpp}` | DC 제거, 프리게인, 컴프레서, Blend, Output을 한 블록에서 |
+| `devices/bass-effector/firmware/lib/effector_core/src/serial_console.{h,cpp}` | 1단계 시리얼 명령. `ConsoleHost`로 플랫폼을 분리 |
+| `devices/bass-effector/firmware/src/main.cpp` | Seed3 층. libDaisy 오디오 콜백, USB CDC 링 버퍼, 콘솔 호스트 |
 | `devices/bass-effector/measurements/stage1.md` | 1단계 측정 기록 |
 
 ---
@@ -139,11 +139,11 @@ git commit -m "[Docs] 이펙터 DigiKey 주문 품번 확정"
 ### Task 2: 네이티브 테스트 골격과 DcBlocker
 
 **Files:**
-- Create: `devices/bass-effector/CMakeLists.txt`
-- Create: `devices/bass-effector/.gitignore`
-- Create: `devices/bass-effector/test/check.h`, `devices/bass-effector/test/test_main.cpp`, `devices/bass-effector/test/signal_helpers.h`
-- Create: `devices/bass-effector/test/test_dc_blocker.cpp`
-- Create: `devices/bass-effector/lib/effector_core/src/dc_blocker.h`, `devices/bass-effector/lib/effector_core/src/dc_blocker.cpp`
+- Create: `devices/bass-effector/firmware/CMakeLists.txt`
+- Create: `devices/bass-effector/firmware/.gitignore`
+- Create: `devices/bass-effector/firmware/test/check.h`, `devices/bass-effector/firmware/test/test_main.cpp`, `devices/bass-effector/firmware/test/signal_helpers.h`
+- Create: `devices/bass-effector/firmware/test/test_dc_blocker.cpp`
+- Create: `devices/bass-effector/firmware/lib/effector_core/src/dc_blocker.h`, `devices/bass-effector/firmware/lib/effector_core/src/dc_blocker.cpp`
 
 **Interfaces:**
 - Produces: `TEST_CASE`, `CHECK`, `CHECK_NEAR` 매크로, `makeSine(frequencyHz, amplitude, sampleCount)`, `rmsDecibels(samples, firstIndex)`, `secondsToSamples(seconds)`, `kTestSampleRateHz`
@@ -151,7 +151,7 @@ git commit -m "[Docs] 이펙터 DigiKey 주문 품번 확정"
 
 - [ ] **Step 1: 빌드 설정과 하네스 작성**
 
-`devices/bass-effector/CMakeLists.txt`:
+`devices/bass-effector/firmware/CMakeLists.txt`:
 
 ```cmake
 cmake_minimum_required(VERSION 3.16)
@@ -172,14 +172,14 @@ target_link_libraries(native_tests PRIVATE effector_core)
 target_compile_options(native_tests PRIVATE -Wall -Wextra -Werror)
 ```
 
-`devices/bass-effector/.gitignore`:
+`devices/bass-effector/firmware/.gitignore`:
 
 ```gitignore
 build/
 .pio/
 ```
 
-`devices/bass-effector/test/check.h`:
+`devices/bass-effector/firmware/test/check.h`:
 
 ```cpp
 #pragma once
@@ -267,7 +267,7 @@ inline int runAll() {
     } while (0)
 ```
 
-`devices/bass-effector/test/test_main.cpp`:
+`devices/bass-effector/firmware/test/test_main.cpp`:
 
 ```cpp
 #include "check.h"
@@ -277,7 +277,7 @@ int main() {
 }
 ```
 
-`devices/bass-effector/test/signal_helpers.h`:
+`devices/bass-effector/firmware/test/signal_helpers.h`:
 
 ```cpp
 #pragma once
@@ -314,7 +314,7 @@ inline std::size_t secondsToSamples(double seconds) {
 
 - [ ] **Step 2: 실패하는 테스트 작성**
 
-`devices/bass-effector/test/test_dc_blocker.cpp`:
+`devices/bass-effector/firmware/test/test_dc_blocker.cpp`:
 
 ```cpp
 #include "check.h"
@@ -353,12 +353,12 @@ TEST_CASE("DcBlocker attenuates 20 Hz by less than 1 dB") {
 
 - [ ] **Step 3: 실패 확인**
 
-Run: `cmake -S devices/bass-effector -B devices/bass-effector/build -DCMAKE_BUILD_TYPE=Release && cmake --build devices/bass-effector/build`
+Run: `cmake -S devices/bass-effector/firmware -B devices/bass-effector/firmware/build-native -DCMAKE_BUILD_TYPE=Release && cmake --build devices/bass-effector/firmware/build-native`
 Expected: `dc_blocker.h: No such file or directory` 컴파일 오류, 또는 코어 소스가 없어 `add_library` 오류
 
 - [ ] **Step 4: 구현**
 
-`devices/bass-effector/lib/effector_core/src/dc_blocker.h`:
+`devices/bass-effector/firmware/lib/effector_core/src/dc_blocker.h`:
 
 ```cpp
 #pragma once
@@ -381,7 +381,7 @@ private:
 };
 ```
 
-`devices/bass-effector/lib/effector_core/src/dc_blocker.cpp`:
+`devices/bass-effector/firmware/lib/effector_core/src/dc_blocker.cpp`:
 
 ```cpp
 #include "dc_blocker.h"
@@ -414,13 +414,13 @@ void DcBlocker::process(const float* input, float* output, std::size_t count) {
 
 - [ ] **Step 5: 통과 확인**
 
-Run: `cmake -S devices/bass-effector -B devices/bass-effector/build -DCMAKE_BUILD_TYPE=Release && cmake --build devices/bass-effector/build && ./effector/build/native_tests`
+Run: `cmake -S devices/bass-effector/firmware -B devices/bass-effector/firmware/build-native -DCMAKE_BUILD_TYPE=Release && cmake --build devices/bass-effector/firmware/build-native && devices/bass-effector/firmware/build-native/native_tests`
 Expected: `PASS DcBlocker ...` 세 줄과 `3 tests, 0 failed`
 
 - [ ] **Step 6: 커밋**
 
 ```bash
-git add devices/bass-effector/CMakeLists.txt devices/bass-effector/.gitignore devices/bass-effector/test devices/bass-effector/lib/effector_core/src/dc_blocker.h devices/bass-effector/lib/effector_core/src/dc_blocker.cpp
+git add devices/bass-effector/firmware/CMakeLists.txt devices/bass-effector/firmware/.gitignore devices/bass-effector/firmware/test devices/bass-effector/firmware/lib/effector_core/src/dc_blocker.h devices/bass-effector/firmware/lib/effector_core/src/dc_blocker.cpp
 git commit -m "[Feat] 이펙터 네이티브 테스트 골격과 DC 제거 필터"
 ```
 
@@ -429,11 +429,11 @@ git commit -m "[Feat] 이펙터 네이티브 테스트 골격과 DC 제거 필�
 ### Task 3: Compressor와 T9 대조군
 
 **Files:**
-- Create: `devices/bass-effector/test/reference/openaudio_compressor.h`
-- Create: `devices/bass-effector/test/test_compressor.cpp`
-- Create: `devices/bass-effector/lib/effector_core/src/compressor.h`, `devices/bass-effector/lib/effector_core/src/compressor.cpp`
-- Create: `devices/bass-effector/tools/static_gain.cpp`
-- Modify: `devices/bass-effector/CMakeLists.txt` (끝에 도구 타깃 추가)
+- Create: `devices/bass-effector/firmware/test/reference/openaudio_compressor.h`
+- Create: `devices/bass-effector/firmware/test/test_compressor.cpp`
+- Create: `devices/bass-effector/firmware/lib/effector_core/src/compressor.h`, `devices/bass-effector/firmware/lib/effector_core/src/compressor.cpp`
+- Create: `devices/bass-effector/firmware/tools/static_gain.cpp`
+- Modify: `devices/bass-effector/firmware/CMakeLists.txt` (끝에 도구 타깃 추가)
 
 **Interfaces:**
 - Consumes: Task 2 하네스
@@ -448,7 +448,7 @@ git commit -m "[Feat] 이펙터 네이티브 테스트 골격과 DC 제거 필�
 
 - [ ] **Step 1: 대조군 작성**
 
-`devices/bass-effector/test/reference/openaudio_compressor.h`:
+`devices/bass-effector/firmware/test/reference/openaudio_compressor.h`:
 
 ```cpp
 #pragma once
@@ -523,7 +523,7 @@ private:
 
 - [ ] **Step 2: 실패하는 테스트 작성**
 
-`devices/bass-effector/test/test_compressor.cpp`:
+`devices/bass-effector/firmware/test/test_compressor.cpp`:
 
 ```cpp
 #include <algorithm>
@@ -669,12 +669,12 @@ TEST_CASE("Sidechain high-pass reduces compression of low notes only") {
 
 - [ ] **Step 3: 실패 확인**
 
-Run: `cmake --build devices/bass-effector/build`
+Run: `cmake --build devices/bass-effector/firmware/build-native`
 Expected: `compressor.h: No such file or directory` 컴파일 오류
 
 - [ ] **Step 4: 구현**
 
-`devices/bass-effector/lib/effector_core/src/compressor.h`:
+`devices/bass-effector/firmware/lib/effector_core/src/compressor.h`:
 
 ```cpp
 #pragma once
@@ -719,7 +719,7 @@ private:
 };
 ```
 
-`devices/bass-effector/lib/effector_core/src/compressor.cpp`:
+`devices/bass-effector/firmware/lib/effector_core/src/compressor.cpp`:
 
 ```cpp
 #include "compressor.h"
@@ -793,12 +793,12 @@ void Compressor::process(const float* input, float* output, std::size_t count) {
 
 - [ ] **Step 5: 통과 확인**
 
-Run: `cmake --build devices/bass-effector/build && ./effector/build/native_tests`
+Run: `cmake --build devices/bass-effector/firmware/build-native && devices/bass-effector/firmware/build-native/native_tests`
 Expected: `PASS Compressor ...` 네 줄, `PASS Sidechain high-pass ...` 한 줄, `8 tests, 0 failed`
 
 - [ ] **Step 6: 실기기 T9용 도구 추가**
 
-`devices/bass-effector/tools/static_gain.cpp`:
+`devices/bass-effector/firmware/tools/static_gain.cpp`:
 
 ```cpp
 // 실기기 T9 대조값: 같은 설정의 네이티브 컴프레서에 1kHz 사인을 3초 넣고 마지막 1초 평균 게인을 출력한다.
@@ -842,7 +842,7 @@ int main(int argumentCount, char** arguments) {
 }
 ```
 
-`devices/bass-effector/CMakeLists.txt` 끝에 추가:
+`devices/bass-effector/firmware/CMakeLists.txt` 끝에 추가:
 
 ```cmake
 
@@ -851,13 +851,13 @@ target_link_libraries(static_gain PRIVATE effector_core)
 target_compile_options(static_gain PRIVATE -Wall -Wextra -Werror)
 ```
 
-Run: `cmake -S devices/bass-effector -B devices/bass-effector/build && cmake --build devices/bass-effector/build && ./effector/build/static_gain -20 4 0.05 0.2 -6.0206`
+Run: `cmake -S devices/bass-effector/firmware -B devices/bass-effector/firmware/build-native && cmake --build devices/bass-effector/firmware/build-native && devices/bass-effector/firmware/build-native/static_gain -20 4 0.05 0.2 -6.0206`
 Expected: `-8.238`
 
 - [ ] **Step 7: 커밋**
 
 ```bash
-git add devices/bass-effector/CMakeLists.txt devices/bass-effector/test/reference devices/bass-effector/test/test_compressor.cpp devices/bass-effector/lib/effector_core/src/compressor.h devices/bass-effector/lib/effector_core/src/compressor.cpp devices/bass-effector/tools/static_gain.cpp
+git add devices/bass-effector/firmware/CMakeLists.txt devices/bass-effector/firmware/test/reference devices/bass-effector/firmware/test/test_compressor.cpp devices/bass-effector/firmware/lib/effector_core/src/compressor.h devices/bass-effector/firmware/lib/effector_core/src/compressor.cpp devices/bass-effector/firmware/tools/static_gain.cpp
 git commit -m "[Feat] 이펙터 컴프레서와 OpenAudio 대조 테스트"
 ```
 
@@ -874,8 +874,8 @@ Seed3의 TAC5242는 핀 제어 코덱이라 소프트웨어 입력 게인이 없
 ### Task 5: Meter
 
 **Files:**
-- Create: `devices/bass-effector/test/test_meter.cpp`
-- Create: `devices/bass-effector/lib/effector_core/src/meter.h`, `devices/bass-effector/lib/effector_core/src/meter.cpp`
+- Create: `devices/bass-effector/firmware/test/test_meter.cpp`
+- Create: `devices/bass-effector/firmware/lib/effector_core/src/meter.h`, `devices/bass-effector/firmware/lib/effector_core/src/meter.cpp`
 
 **Interfaces:**
 - Consumes: Task 2 하네스
@@ -886,7 +886,7 @@ Seed3의 TAC5242는 핀 제어 코덱이라 소프트웨어 입력 게인이 없
 
 - [ ] **Step 1: 실패하는 테스트 작성**
 
-`devices/bass-effector/test/test_meter.cpp`:
+`devices/bass-effector/firmware/test/test_meter.cpp`:
 
 ```cpp
 #include "check.h"
@@ -933,12 +933,12 @@ TEST_CASE("Meter keeps blinking while the clip continues") {
 
 - [ ] **Step 2: 실패 확인**
 
-Run: `cmake --build devices/bass-effector/build`
+Run: `cmake --build devices/bass-effector/firmware/build-native`
 Expected: `meter.h: No such file or directory` 컴파일 오류
 
 - [ ] **Step 3: 구현**
 
-`devices/bass-effector/lib/effector_core/src/meter.h`:
+`devices/bass-effector/firmware/lib/effector_core/src/meter.h`:
 
 ```cpp
 #pragma once
@@ -967,7 +967,7 @@ private:
 };
 ```
 
-`devices/bass-effector/lib/effector_core/src/meter.cpp`:
+`devices/bass-effector/firmware/lib/effector_core/src/meter.cpp`:
 
 ```cpp
 #include "meter.h"
@@ -999,13 +999,13 @@ std::uint8_t Meter::processBlock(float gainReductionDb, float blockPeakDbfs) {
 
 - [ ] **Step 4: 통과 확인**
 
-Run: `cmake --build devices/bass-effector/build && ./effector/build/native_tests`
+Run: `cmake --build devices/bass-effector/firmware/build-native && devices/bass-effector/firmware/build-native/native_tests`
 Expected: `PASS Meter ...` 세 줄, `15 tests, 0 failed`
 
 - [ ] **Step 5: 커밋**
 
 ```bash
-git add devices/bass-effector/test/test_meter.cpp devices/bass-effector/lib/effector_core/src/meter.h devices/bass-effector/lib/effector_core/src/meter.cpp
+git add devices/bass-effector/firmware/test/test_meter.cpp devices/bass-effector/firmware/lib/effector_core/src/meter.h devices/bass-effector/firmware/lib/effector_core/src/meter.cpp
 git commit -m "[Feat] 이펙터 감쇠 미터와 클립 점멸"
 ```
 
@@ -1014,8 +1014,8 @@ git commit -m "[Feat] 이펙터 감쇠 미터와 클립 점멸"
 ### Task 6: parameter_mapping
 
 **Files:**
-- Create: `devices/bass-effector/test/test_parameter_mapping.cpp`
-- Create: `devices/bass-effector/lib/effector_core/src/parameter_mapping.h`, `devices/bass-effector/lib/effector_core/src/parameter_mapping.cpp`
+- Create: `devices/bass-effector/firmware/test/test_parameter_mapping.cpp`
+- Create: `devices/bass-effector/firmware/lib/effector_core/src/parameter_mapping.h`, `devices/bass-effector/firmware/lib/effector_core/src/parameter_mapping.cpp`
 
 **Interfaces:**
 - Consumes: Task 2 하네스
@@ -1023,7 +1023,7 @@ git commit -m "[Feat] 이펙터 감쇠 미터와 클립 점멸"
 
 - [ ] **Step 1: 실패하는 테스트 작성**
 
-`devices/bass-effector/test/test_parameter_mapping.cpp`:
+`devices/bass-effector/firmware/test/test_parameter_mapping.cpp`:
 
 ```cpp
 #include "check.h"
@@ -1062,12 +1062,12 @@ TEST_CASE("Knob values outside 0 to 1 are clamped") {
 
 - [ ] **Step 2: 실패 확인**
 
-Run: `cmake --build devices/bass-effector/build`
+Run: `cmake --build devices/bass-effector/firmware/build-native`
 Expected: `parameter_mapping.h: No such file or directory` 컴파일 오류
 
 - [ ] **Step 3: 구현**
 
-`devices/bass-effector/lib/effector_core/src/parameter_mapping.h`:
+`devices/bass-effector/firmware/lib/effector_core/src/parameter_mapping.h`:
 
 ```cpp
 #pragma once
@@ -1099,7 +1099,7 @@ float decibelsToGain(float decibels);
 }  // namespace parameter_mapping
 ```
 
-`devices/bass-effector/lib/effector_core/src/parameter_mapping.cpp`:
+`devices/bass-effector/firmware/lib/effector_core/src/parameter_mapping.cpp`:
 
 ```cpp
 #include "parameter_mapping.h"
@@ -1150,13 +1150,13 @@ float decibelsToGain(float decibels) {
 
 - [ ] **Step 4: 통과 확인**
 
-Run: `cmake --build devices/bass-effector/build && ./effector/build/native_tests`
+Run: `cmake --build devices/bass-effector/firmware/build-native && devices/bass-effector/firmware/build-native/native_tests`
 Expected: `19 tests, 0 failed`
 
 - [ ] **Step 5: 커밋**
 
 ```bash
-git add devices/bass-effector/test/test_parameter_mapping.cpp devices/bass-effector/lib/effector_core/src/parameter_mapping.h devices/bass-effector/lib/effector_core/src/parameter_mapping.cpp
+git add devices/bass-effector/firmware/test/test_parameter_mapping.cpp devices/bass-effector/firmware/lib/effector_core/src/parameter_mapping.h devices/bass-effector/firmware/lib/effector_core/src/parameter_mapping.cpp
 git commit -m "[Feat] 이펙터 노브 파라미터 매핑"
 ```
 
@@ -1165,11 +1165,11 @@ git commit -m "[Feat] 이펙터 노브 파라미터 매핑"
 ### Task 7: Seed3 펌웨어
 
 **Files:**
-- Create: `devices/bass-effector/Makefile`, `devices/bass-effector/src/main.cpp`
-- Create: `devices/bass-effector/lib/effector_core/src/effector_processor.h`, `devices/bass-effector/lib/effector_core/src/effector_processor.cpp`
-- Create: `devices/bass-effector/lib/effector_core/src/serial_console.h`, `devices/bass-effector/lib/effector_core/src/serial_console.cpp`
-- Create: `devices/bass-effector/test/test_effector_processor.cpp`, `devices/bass-effector/test/test_serial_console.cpp`
-- Submodule: `devices/bass-effector/lib/libDaisy` (커밋 265aae3)
+- Create: `devices/bass-effector/firmware/Makefile`, `devices/bass-effector/firmware/src/main.cpp`
+- Create: `devices/bass-effector/firmware/lib/effector_core/src/effector_processor.h`, `devices/bass-effector/firmware/lib/effector_core/src/effector_processor.cpp`
+- Create: `devices/bass-effector/firmware/lib/effector_core/src/serial_console.h`, `devices/bass-effector/firmware/lib/effector_core/src/serial_console.cpp`
+- Create: `devices/bass-effector/firmware/test/test_effector_processor.cpp`, `devices/bass-effector/firmware/test/test_serial_console.cpp`
+- Submodule: `devices/bass-effector/firmware/lib/libDaisy` (커밋 265aae3)
 - Modify: `devices/bass-effector/README.md`, `README.md` (폴더 규칙 표)
 
 **Interfaces:**
@@ -1194,14 +1194,14 @@ Teensy 층의 프로세서·콘솔을 코어로 옮기고 PGA를 뺐다. 콘솔�
 
 - [x] **Step 2: 네이티브 테스트**
 
-Run: `cmake -S devices/bass-effector -B devices/bass-effector/build -DCMAKE_BUILD_TYPE=Release && cmake --build devices/bass-effector/build && ./effector/build/native_tests`
+Run: `cmake -S devices/bass-effector/firmware -B devices/bass-effector/firmware/build-native -DCMAKE_BUILD_TYPE=Release && cmake --build devices/bass-effector/firmware/build-native && devices/bass-effector/firmware/build-native/native_tests`
 Expected: `26 tests, 0 failed`
 
 - [x] **Step 3: Seed3 층과 빌드**
 
 `src/main.cpp`와 `Makefile`을 쓰고 libDaisy를 서브모듈로 넣는다.
 
-Run: `git submodule update --init --recursive --depth 1 && make -C devices/bass-effector/lib/libDaisy -j && cd devices/bass-effector && make`
+Run: `git submodule update --init --recursive --depth 1 && make -C devices/bass-effector/firmware/lib/libDaisy -j && cd devices/bass-effector && make`
 Expected: `build/effector.bin`이 생기고 링커의 메모리 사용 표에서 FLASH가 128KB 아래
 
 - [ ] **Step 4: 커밋**
@@ -1378,7 +1378,7 @@ Expected: 기록 파일 M2 표 3회분. 이후 스칼렛 출력으로 Seed3에 �
 
 1. 스칼렛 입력 2 게인을 올려 루프백 케이블만 연결한 상태의 자체 바닥을 10초 녹음한다(값 N_scarlett, 게인 위치 기록)
 2. 같은 게인에서 잭 A에 팁·슬리브를 단락한 플러그를 꽂고, 콘솔 `effect 0`에서 `input 0`과 `input 1` 각각 잭 B 출력을 10초 녹음한다(값 N_total)
-3. 각 녹음의 RMS를 세 가지로 읽는다. A 가중, 고역 통과 125Hz와 저역 통과 8000Hz 필터(48dB/oct)를 건 것, 필터 없음. A 가중은 Audacity에 해당 필터가 없으면 녹음 WAV를 `devices/bass-effector/tools`의 계산 도구로 읽는다
+3. 각 녹음의 RMS를 세 가지로 읽는다. A 가중, 고역 통과 125Hz와 저역 통과 8000Hz 필터(48dB/oct)를 건 것, 필터 없음. A 가중은 Audacity에 해당 필터가 없으면 녹음 WAV를 `devices/bass-effector/firmware/tools`의 계산 도구로 읽는다
 4. 모듈 노이즈 `N_module = 10·log10(10^(N_total/10) - 10^(N_scarlett/10))` (dBFS를 K_in으로 dBu 환산한 뒤 계산). `input 1` 녹음은 30dB를 빼서 입력 기준으로 맞춘다
 5. 다이내믹 레인지 = 입력 풀스케일 dBu(T5 측정값) - N_module dBu
 6. 단락 플러그 대신 베이스를 연결하고 줄을 손으로 뮤트한 조건으로 2~5를 반복한다
@@ -1399,7 +1399,7 @@ Expected: 기록만 한다. 판정은 T16이다
 
 1. 콘솔 `input 0`, `threshold -20`, `ratio 0.4628`(20^0.4628 ≈ 4.0), `attrel 1`(어택 20ms, 릴리즈 50ms), `blend 1`, `effect 1`
 2. 톤 레벨 -30, -20, -10, -6dBFS마다 `tone 1000 <레벨>`을 입력하고 3초 뒤 `status`를 5번 읽어 `gainDb` 평균을 낸다
-3. PC에서 같은 설정의 대조값을 계산한다: `./effector/build/static_gain -20 4.0 0.02 0.05 <레벨>`
+3. PC에서 같은 설정의 대조값을 계산한다: `devices/bass-effector/firmware/build-native/static_gain -20 4.0 0.02 0.05 <레벨>`
 4. `tone 0`으로 끈다
 
 판정: 각 레벨 차이 0.1dB 이하. 내부 톤은 ADC 앞에서 넣지 않고 블록 입력을 대체하므로 모듈 경로를 거치지 않는다
@@ -1428,9 +1428,9 @@ Seed3 없이 패시브 베이스 DI 녹음을 코어에 통과시켜 컴프레�
 T7 구간(설계서 7.3절, A 가중 105·98dB)이 연주에서 들리는 수준인지를 하드웨어 전에 판단하는 것이 목적이다.
 
 **Files:**
-- Create: `devices/bass-effector/tools/wav_file.{h,cpp}`, `devices/bass-effector/tools/render_pipeline.{h,cpp}`, `devices/bass-effector/tools/offline_render.cpp`
-- Create: `devices/bass-effector/test/test_wav_file.cpp`, `devices/bass-effector/test/test_render_pipeline.cpp`
-- Modify: `devices/bass-effector/CMakeLists.txt`, `devices/bass-effector/README.md`
+- Create: `devices/bass-effector/firmware/tools/wav_file.{h,cpp}`, `devices/bass-effector/firmware/tools/render_pipeline.{h,cpp}`, `devices/bass-effector/firmware/tools/offline_render.cpp`
+- Create: `devices/bass-effector/firmware/test/test_wav_file.cpp`, `devices/bass-effector/firmware/test/test_render_pipeline.cpp`
+- Modify: `devices/bass-effector/firmware/CMakeLists.txt`, `devices/bass-effector/README.md`
 
 **Interfaces:**
 - Consumes: Task 7의 `EffectorProcessor`, `SerialConsole`
@@ -1451,7 +1451,7 @@ T7 구간(설계서 7.3절, A 가중 105·98dB)이 연주에서 들리는 수준
 - [x] **Step 3: 구현**
 - [x] **Step 4: 통과 확인**
 
-Run: `cmake -S devices/bass-effector -B devices/bass-effector/build -DCMAKE_BUILD_TYPE=Release && cmake --build devices/bass-effector/build && ./effector/build/native_tests`
+Run: `cmake -S devices/bass-effector/firmware -B devices/bass-effector/firmware/build-native -DCMAKE_BUILD_TYPE=Release && cmake --build devices/bass-effector/firmware/build-native && devices/bass-effector/firmware/build-native/native_tests`
 Expected: `40 tests, 0 failed`
 
 - [ ] **Step 5: 청음** (사용자)
