@@ -29,11 +29,10 @@
 | `hardware/spice/` | ngspice 시뮬레이션. 결과는 회로 설계 문서 12절 |
 | `hardware/gen_spice.py`, `hardware/ngspice_run.py` | BLOCKS에서 SPICE 넷리스트 생성(`hardware/spice/generated/`), ngspice 실행과 결과 읽기 |
 | `hardware/spice/noise_budget.py`, `hardware/spice/monte_carlo.py` | 잡음 예산, 공차 몬테카를로 |
-| `hardware/enclosure.py`, `hardware/enclosure/` | 케이스 기구 기준과 간섭 검사, 타공 도면·기판 영역 SVG |
 | `hardware/pinmap.py` | Seed3 핀 능력 표와 멀티 이펙터 플랫폼 핀 배정 |
 | `hardware/platform_blocks.py`, `hardware/platform.kicad_sch` | 멀티 이펙터 플랫폼 회로 블록과 회로도. 값의 근거는 [docs/multi-platform-schematic.md](docs/multi-platform-schematic.md) |
-| `hardware/designs/` | 케이스 설계(`platform_1590r1`, 악보 페달 `page_pedal_1590bb`). 컴프레서 설계 `compressor_1590c`는 `enclosure.py` 안에 있다 |
 | `hardware/tests/` | 설계 검증 도구 테스트 |
+| 저장소 `tools/enclosure/` | 케이스 기구 검사와 타공 도면. 이 페달은 `compressor_1590c`, 멀티 이펙터는 `platform_1590r1` |
 | `measurements/` | 단계별 실측 기록 |
 
 ## 회로도
@@ -52,8 +51,9 @@
     python3 devices/bass-effector/hardware/spice/noise_budget.py
     python3 devices/bass-effector/hardware/spice/monte_carlo.py --count 200 --seed 1
     python3 devices/bass-effector/hardware/spice/monte_carlo.py --count 200 --seed 1 --conservative
-    python3 devices/bass-effector/hardware/enclosure.py --draft
-    python3 devices/bass-effector/hardware/enclosure.py --draft --design platform_1590r1 --dxf
+    python3 -m unittest discover -s tools/enclosure/tests -t tools/enclosure
+    python3 tools/enclosure/enclosure.py --draft
+    python3 tools/enclosure/enclosure.py --draft --design platform_1590r1 --dxf
     python3 devices/bass-effector/hardware/platform_blocks.py --libs <KiCad 9.0.7 .kicad_sym 폴더>
 
 - BLOCKS를 고치면 `gen_spice.py`를 다시 돌린다. 생성물 해시가 다르면 테스트가 실패한다.

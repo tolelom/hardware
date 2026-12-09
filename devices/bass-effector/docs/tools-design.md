@@ -51,7 +51,6 @@ A 가중으로 약 -98.9dBu(A)이고, DAC 다이내믹 레인지 120dB를 출력
 devices/bass-effector/hardware/
   gen_schematic.py          BLOCKS (회로 기준, 기존)
   gen_spice.py              BLOCKS -> spice/generated/block_<문자>.cir
-  enclosure.py              기구 기준과 검사·도면 (도구 3)
   tests/                    unittest. python3 -m unittest discover devices/bass-effector/hardware/tests
   spice/
     models.inc              다이오드·BJT·MOSFET·스위치 모델 카드 (기존 .cir에서 모음)
@@ -62,8 +61,10 @@ devices/bass-effector/hardware/
     *.cir                   테스트벤치. 소스·해석·meas만 두고 부품은 generated/를 include
     noise_budget.py         도구 1
     monte_carlo.py          도구 2 몬테카를로
-  enclosure/                도구 3 출력 (SVG, 보고서)
 ```
+
+도구 3(기구 검사)은 다른 기기도 쓰므로 저장소 공용 `tools/enclosure/`에 있다. `enclosure.py`가 도구,
+`designs/`가 설계별 기준 데이터, `drawings/<설계>/`가 출력(SVG, DXF, 보고서), `tests/`가 테스트다.
 
 파이썬은 표준 라이브러리만 쓴다. DXF 출력이 필요해지면 그때 `ezdxf`를 더한다. ngspice는 M4에서
 `brew install ngspice`로 설치한다.
@@ -187,7 +188,7 @@ A 가중, 125~8000Hz, 20Hz~20kHz로 적분한다. 가중 함수는 IEC 61672 A �
 
 ### 5.1 기준 데이터
 
-`enclosure.py` 안에 데이터를 둔다.
+설계마다 `tools/enclosure/designs/<설계>.py`에 데이터를 둔다. 이 페달은 `compressor_1590c.py`다.
 
 | 데이터 | 내용 |
 |---|---|

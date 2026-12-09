@@ -338,9 +338,9 @@ OUT│                                                     │IN
 | DC 잭 | 홀 12mm |
 | USB | 패널 장착 USB-C 연장 케이블(Seed3 포트). 고정 방식과 치수는 제품을 고른 뒤 적는다 |
 
-좌표는 `devices/bass-effector/hardware/enclosure.py`가 기준이다. 아래는 미측정 값을 자리표시로 채운 초안(`--draft`) 검사를 통과한
+좌표는 `tools/enclosure/designs/compressor_1590c.py`가 기준이다. 아래는 미측정 값을 자리표시로 채운 초안(`--draft`) 검사를 통과한
 첫 배치다. 면 중심 기준 mm이고, x는 그 면을 바깥에서 볼 때 오른쪽, y는 위다. 윗면의 위는 DC 잭 쪽 끝이고, 옆면과
-뒷면의 y는 높이 중심 기준이다. 도면(`devices/bass-effector/hardware/enclosure/*.svg`)은 바깥에서 본 그대로다. 미터 LED를 Output 오른쪽에 두면 8칸이 패널 가장자리 여유를 넘어 노브 아래 줄로 옮겼다. 옆면 잭은
+뒷면의 y는 높이 중심 기준이다. 도면(`tools/enclosure/drawings/compressor_1590c/*.svg`)은 바깥에서 본 그대로다. 미터 LED를 Output 오른쪽에 두면 8칸이 패널 가장자리 여유를 넘어 노브 아래 줄로 옮겼다. 옆면 잭은
 뒷면 DC 잭·USB와 케이스 안에서 몸체가 겹치지 않게 앞쪽으로 당겼다. 최종 좌표는 케이스와 부품 실물 치수를 잰 뒤
 `--final`로 확정하고, LED 일렬 타공은 페달파츠 사용자 지정 홀가공으로 맡길 수 있다.
 

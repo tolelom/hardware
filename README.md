@@ -12,6 +12,7 @@ RP2040 · nRF52840 · PocketBeagle 2 · Daisy Seed3 · CircuitPython · Verilog
 |---|---|
 | `devices/` | 기기별 폴더. 계획서·설계서와 펌웨어·회로를 한 폴더에, 문서가 하나면 `README.md` |
 | `learning/` | 보드를 익히는 학습 트랙 |
+| `tools/` | 여러 기기가 함께 쓰는 도구. `enclosure/`는 케이스 기구 검사와 타공 도면(설계는 `designs/`, 도면은 `drawings/`) |
 | `parts/` | 부품 기준 문서. 스펙, 제약, 툴체인, 디버깅 경로, 데이터시트 출처. 여러 기기가 함께 참조 |
 | `backups/` | 보드에서 채취한 공장 출하 플래시의 채취 기록과 해시. 덤프 원본은 비공개 저장소 |
 | `inventory.md` | 보유 장비 목록 |

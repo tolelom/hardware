@@ -47,7 +47,7 @@ XIAO RP2040은 페달에 쓰지 않는다. 사다리 학습 보드로 남는다(
 
 ### 배치
 
-기준은 `devices/bass-effector/hardware/designs/page_pedal_1590bb.py`. 원점은 면 중심, 단위 mm.
+기준은 `tools/enclosure/designs/page_pedal_1590bb.py`. 원점은 면 중심, 단위 mm.
 
 | 요소 | 면 | 좌표 (x, y) |
 |---|---|---|

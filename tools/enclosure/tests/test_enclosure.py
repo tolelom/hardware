@@ -8,6 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import enclosure as en  # noqa: E402
+from designs import compressor_1590c as compressor  # noqa: E402
 
 M = en.Dimension
 
@@ -113,18 +114,18 @@ class ResolveTest(unittest.TestCase):
         self.assertEqual(values["case.wall"], en.DRAFT_DEFAULTS["case.wall"])
 
     def test_project_data_resolves_in_draft(self) -> None:
-        values, missing = en.resolve(en.CASE, en.PARTS, [], draft=True)
+        values, missing = en.resolve(compressor.CASE, compressor.PARTS, [], draft=True)
         self.assertTrue(missing)
-        en.check(en.CASE, en.PARTS, en.PLACEMENTS, en.internal_boxes(values), values)
+        en.check(compressor.CASE, compressor.PARTS, compressor.PLACEMENTS, compressor.internal(values), values)
 
 
 class OutputTest(unittest.TestCase):
     def test_svg_contains_holes_and_draft_mark(self) -> None:
-        values, _ = en.resolve(en.CASE, en.PARTS, [], draft=True)
-        svg = en.face_svg(en.CASE, "top", en.PLACEMENTS, values, draft=True)
+        values, _ = en.resolve(compressor.CASE, compressor.PARTS, [], draft=True)
+        svg = en.face_svg(compressor.CASE, "top", compressor.PLACEMENTS, values, draft=True)
         self.assertTrue(svg.startswith("<svg"))
         self.assertIn("초안", svg)
-        self.assertEqual(svg.count("<circle"), sum(1 for p in en.PLACEMENTS if p.face == "top"))
+        self.assertEqual(svg.count("<circle"), sum(1 for p in compressor.PLACEMENTS if p.face == "top"))
         self.assertIn("Input", svg)
 
     def test_final_refuses_with_unmeasured(self) -> None:
@@ -238,7 +239,7 @@ class DesignTest(unittest.TestCase):
             for name in ("top.svg", "report.md"):
                 with self.subTest(name=name):
                     self.assertEqual((Path(directory) / name).read_text(encoding="utf-8"),
-                                     (Path(en.__file__).parent / "enclosure" / name).read_text(encoding="utf-8"))
+                                     (Path(en.__file__).parent / "drawings" / "compressor_1590c" / name).read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

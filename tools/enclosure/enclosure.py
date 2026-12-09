@@ -1,11 +1,14 @@
 """케이스 기구 기준과 검사·타공 도면. 설계 검증 도구 설계서 5절.
 
-    python3 devices/bass-effector/hardware/enclosure.py --draft   미측정 값을 자리표시로 채운 초안
-    python3 devices/bass-effector/hardware/enclosure.py --final   미측정 값이 있으면 실패
+    python3 tools/enclosure/enclosure.py --draft --design <설계>   미측정 값을 자리표시로 채운 초안
+    python3 tools/enclosure/enclosure.py --final --design <설계>   미측정 값이 있으면 실패
+
+설계는 designs/<이름>.py의 DESIGN, 도면은 drawings/<이름>/에 쓴다.
 """
 from __future__ import annotations
 
 import argparse
+import importlib
 import itertools
 import math
 from dataclasses import dataclass
@@ -13,6 +16,7 @@ from pathlib import Path
 from typing import Callable
 
 KNOB_GAP_MM = 6.1
+DESIGNS = ("compressor_1590c", "platform_1590r1", "page_pedal_1590bb")
 FACES = ("top", "in", "out", "back")
 # 면 좌표 x는 그 면을 바깥에서 볼 때 오른쪽, y는 위(윗면은 DC 잭 쪽 끝)다. 도면은 보는 그대로 그린다
 FACE_TITLES = {"top": "윗면", "in": "입력면(+X)", "out": "출력면(-X)", "back": "뒷면(+Y, DC 잭 쪽)"}
@@ -81,6 +85,7 @@ class Design:
     placements: list
     internal: Callable[[dict[str, float]], list["Box"]]
     missing_extra: Callable[[], list[str]] = lambda: []
+    board_top: Callable[[dict[str, float]], float] | None = None
 
 
 CASE_FIELDS = {"width": "케이스 폭", "length": "케이스 길이", "height": "케이스 높이",
@@ -224,57 +229,7 @@ def check(case: Case, parts: dict[str, PartSpec], placements: list[Placement], i
     return findings
 
 
-def _d(value: float | None, source: str) -> Dimension:
-    return Dimension(value, source)
-
-
-UNMEASURED = "미측정"
-CASE = Case(_d(95, "페달파츠 표기"), _d(120, "페달파츠 표기"), _d(56, "페달파츠 표기"),
-            _d(None, UNMEASURED), _d(None, UNMEASURED))
-PARTS = {
-    "knob": PartSpec("노브·포트", _d(7.5, "설계서 5.2절"), _d(18.9, "설계서 5.2절"), _d(16, "설계서 5.2절"),
-                     _d(16, "설계서 5.2절"), _d(12, "페달파츠 표기, 패널 안쪽에서 기판까지")),
-    "footswitch": PartSpec("풋스위치", _d(12, "설계서 5.2절"), _d(None, UNMEASURED), _d(None, UNMEASURED),
-                           _d(None, UNMEASURED), _d(25, "판매처 표기, 패널 아래 약 25mm")),
-    "led": PartSpec("LED 3mm", _d(3, "설계서 5.2절"), _d(3, "설계서 5.2절"), _d(3, "설계서 5.2절"),
-                    _d(3, "설계서 5.2절"), _d(None, UNMEASURED)),
-    "jack": PartSpec("박스형 1/4 잭", _d(9.5, "설계서 5.2절"), _d(None, UNMEASURED), _d(16, "설계서 5.2절"),
-                     _d(16, "설계서 5.2절"), _d(None, UNMEASURED)),
-    "dc": PartSpec("DC 잭", _d(12, "설계서 5.2절"), _d(None, UNMEASURED), _d(None, UNMEASURED),
-                   _d(None, UNMEASURED), _d(None, UNMEASURED)),
-    "usb": PartSpec("패널 USB-C", _d(None, UNMEASURED), _d(None, UNMEASURED), _d(None, UNMEASURED),
-                    _d(None, UNMEASURED), _d(None, UNMEASURED)),
-}
-PLACEMENTS = [
-    Placement("Input", "knob", "top", -25, 35), Placement("Ratio", "knob", "top", 0, 35),
-    Placement("Att/Rel", "knob", "top", 25, 35), Placement("Blend", "knob", "top", -25, 10),
-    Placement("Output", "knob", "top", 0, 10),
-    *[Placement(f"미터 {i + 1}", "led", "top", -14 + i * 4, -12) for i in range(8)],
-    Placement("온 LED", "led", "top", 25, -12),
-    Placement("풋스위치", "footswitch", "top", 0, -35),
-    Placement("IN", "jack", "in", 15, 5), Placement("OUT", "jack", "out", -15, 5),
-    Placement("DC", "dc", "back", 15, 5), Placement("USB", "usb", "back", -15, 5),
-]
-
-
 SCALE = 4.0  # SVG px/mm
-INTERNAL_SPECS = {"seed3": ("Seed3 소켓 스택", _d(None, UNMEASURED), _d(51, "설계서 5.3절, Seed3 길이"),
-                            _d(20, "설계서 5.3절, 스택 약 20mm"))}
-INTERNAL_POSITION = {"seed3": (-25.0, -25.0)}
-
-
-def internal_boxes(values: dict[str, float]) -> list[Box]:
-    boxes = []
-    for key, (label, width, length, height) in INTERNAL_SPECS.items():
-        w = width.value if width.value is not None else values.get(f"{key}.width", DRAFT_DEFAULTS["body_w"])
-        x, y = INTERNAL_POSITION[key]
-        floor = values["case.wall"]
-        boxes.append(Box(label, x - w / 2, x + w / 2, y - length.value / 2, y + length.value / 2, floor, floor + height.value))
-    return boxes
-
-
-def internal_missing() -> list[str]:
-    return [f"{label} 폭" for label, width, _, _ in INTERNAL_SPECS.values() if width.value is None]
 
 
 def face_svg(case: Case, face: str, placements: list[Placement], values: dict[str, float], draft: bool,
@@ -354,37 +309,12 @@ def main(argv: list[str] | None = None) -> int:
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--draft", action="store_true")
     mode.add_argument("--final", action="store_true")
-    parser.add_argument("--design", choices=("compressor_1590c", "platform_1590r1", "page_pedal_1590bb"), default="compressor_1590c")
+    parser.add_argument("--design", choices=DESIGNS, default="compressor_1590c")
     parser.add_argument("--out", default=None)
     parser.add_argument("--dxf", action="store_true", help="면마다 CNC용 DXF도 쓴다")
     args = parser.parse_args(argv)
-    if args.design == "platform_1590r1":
-        from designs.platform_1590r1 import DESIGN
-        return _run_design(DESIGN, args)
-    if args.design == "page_pedal_1590bb":
-        from designs.page_pedal_1590bb import DESIGN
-        return _run_design(DESIGN, args)
-    args.out = args.out or str(Path(__file__).resolve().parent / "enclosure")
-    values, missing = resolve(CASE, PARTS, [], draft=args.draft)
-    missing += internal_missing()
-    if args.final and missing:
-        print("미측정 값이 있어 최종 도면을 내지 않는다:")
-        for name in missing:
-            print(f"- {name}")
-        return 2
-    internal = internal_boxes(values)
-    findings = check(CASE, PARTS, PLACEMENTS, internal, values)
-    out = Path(args.out)
-    out.mkdir(parents=True, exist_ok=True)
-    for face in FACES:
-        (out / f"{face}.svg").write_text(face_svg(CASE, face, PLACEMENTS, values, args.draft), encoding="utf-8")
-    boxes = [body_box(CASE, p, PARTS[p.part], values) for p in PLACEMENTS] + internal
-    board_top = values["case.wall"] + INTERNAL_SPECS["seed3"][3].value
-    (out / "board.svg").write_text(board_svg(CASE, boxes, values, board_top, args.draft), encoding="utf-8")
-    (out / "report.md").write_text(report(findings, missing, args.draft), encoding="utf-8")
-    failed = sum(1 for f in findings if not f.ok)
-    print(f"{out}: 검사 실패 {failed}건, 미측정 {len(missing)}건")
-    return 1 if failed else 0
+    design = importlib.import_module(f"designs.{args.design}").DESIGN
+    return _run_design(design, args)
 
 
 def face_dxf(case: Case, face: str, placements: list[Placement], values: dict[str, float],
@@ -412,7 +342,7 @@ def _run_design(design: Design, args: argparse.Namespace) -> int:
         return 2
     internal = design.internal(values)
     findings = check(design.case, design.parts, design.placements, internal, values)
-    out = Path(args.out or Path(__file__).resolve().parent / "enclosure" / design.name)
+    out = Path(args.out or Path(__file__).resolve().parent / "drawings" / design.name)
     out.mkdir(parents=True, exist_ok=True)
     for face in FACES:
         if any(p.face == face for p in design.placements):
@@ -421,6 +351,10 @@ def _run_design(design: Design, args: argparse.Namespace) -> int:
             if args.dxf:
                 (out / f"{face}.dxf").write_text(face_dxf(design.case, face, design.placements, values, design.parts),
                                                  encoding="utf-8")
+    if design.board_top is not None:
+        boxes = [body_box(design.case, p, design.parts[p.part], values) for p in design.placements] + internal
+        (out / "board.svg").write_text(board_svg(design.case, boxes, values, design.board_top(values), args.draft),
+                                       encoding="utf-8")
     (out / "report.md").write_text(report(findings, missing, args.draft), encoding="utf-8")
     failed = sum(1 for f in findings if not f.ok)
     print(f"{out}: 검사 실패 {failed}건, 미측정 {len(missing)}건")

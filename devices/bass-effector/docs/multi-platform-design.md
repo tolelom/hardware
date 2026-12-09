@@ -77,7 +77,7 @@ Hammond 1590R1. 외형 192 × 111.25 × 60.76mm, 벽 2.03mm(판매점 표기, Di
 | 풋스위치 FS1~FS3 | 모멘터리, 간격 60mm, 위에 상태 LED | FS1 바이패스. FS2·FS3 프리셋 아래·위. 길게 누르면 탭 템포, 튜너 |
 | 뒷면 단자 7개 | IN·OUT·EXP 1/4" TRS(너트 약 14mm), MIDI IN·OUT 3.5mm TRS(약 8mm), USB-C, DC 9V | 모든 케이블이 뒤로 나가 왼손 노브와 부딪히지 않는다(탑 잭) |
 
-배치 좌표는 `devices/bass-effector/hardware/designs/platform_1590r1.py`가 기준이다. 원점은 면 중심, 단위 mm, 윗면은 x가 오른쪽·y가 뒤쪽,
+배치 좌표는 `tools/enclosure/designs/platform_1590r1.py`가 기준이다. 원점은 면 중심, 단위 mm, 윗면은 x가 오른쪽·y가 뒤쪽,
 뒷면은 밖에서 볼 때 x가 오른쪽이다.
 
 | 요소 | 좌표 (x, y) |
@@ -89,7 +89,7 @@ Hammond 1590R1. 외형 192 × 111.25 × 60.76mm, 벽 2.03mm(판매점 표기, Di
 | 뒷면 OUT, IN, EXP, MIDI OUT, MIDI IN, USB-C, DC 9V | x 76, 52, 26, 3, −17, −44, −72. y는 기판 장착 높이(메인 기판 스페이서 5mm + 1.6mm 위에 몸체가 앉는다): 1/4" −13.75, 3.5mm −16.75, USB-C −20, DC −16.25 |
 
 `enclosure.py --draft --design platform_1590r1 --dxf` 결과(2026-10-28): 검사 실패 0건, 미측정 35건(대표값 포함).
-면별 SVG·DXF는 `devices/bass-effector/hardware/enclosure/platform_1590r1/`. 미측정 값을 실측으로 채운 뒤 `--final`로 확정한다. 실제 크기 패널 그림과 검토한 안은
+면별 SVG·DXF는 `tools/enclosure/drawings/platform_1590r1/`. 미측정 값을 실측으로 채운 뒤 `--final`로 확정한다. 실제 크기 패널 그림과 검토한 안은
 [베이스 멀티 이펙터](https://claude.ai/artifact/2HPDRA5qC6RFLpBZ9HcJTh) 정리 페이지의 C절과 부록에 있다.
 
 화면은 2026-10-28 조사에서 정했다.
