@@ -25,6 +25,7 @@
 | `firmware/test/` | 네이티브 테스트 |
 | `firmware/tools/static_gain.cpp` | 실기기 T9 대조값 계산 |
 | `firmware/tools/offline_render.cpp`, `wav_file`, `render_pipeline` | DI 녹음을 코어에 통과시키는 오프라인 청음 도구 |
+| `firmware/tools/capture_noise.cpp`, `capture_stream`, `noise_floor` | T7 자체 측정. Seed3 입력 캡처를 받아 다이내믹 레인지와 판정 출력 |
 | `hardware/` | KiCad 회로도와 생성기, 넷리스트 |
 | `hardware/spice/` | ngspice 시뮬레이션. 결과는 회로 설계 문서 12절 |
 | `hardware/gen_spice.py`, `hardware/ngspice_run.py` | BLOCKS에서 SPICE 넷리스트 생성(`hardware/spice/generated/`), ngspice 실행과 결과 읽기 |
@@ -70,6 +71,13 @@ CMake와 g++로 돌린다. 저장소 루트에서 실행한다.
     cmake -S devices/bass-effector/firmware -B devices/bass-effector/firmware/build-native -DCMAKE_BUILD_TYPE=Release
     cmake --build devices/bass-effector/firmware/build-native
     devices/bass-effector/firmware/build-native/native_tests
+
+## T7 자체 측정
+
+Seed3 핀 16(Audio In 1)을 핀 20(AGND)에 점퍼로 잇고, 콘솔을 닫은 채 실행한다. 펌웨어가 ADC 입력을 최대
+10초 SDRAM에 모아 USB로 보내고, 도구가 WAV로 저장한 뒤 A 가중·125~8000Hz·무가중 다이내믹 레인지를 찍는다.
+
+    devices/bass-effector/firmware/build-native/capture_noise t7-short.wav --seconds 10 [--device /dev/ttyACM0]
 
 ## 오프라인 청음
 
