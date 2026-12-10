@@ -4,6 +4,7 @@
 #include <unistd.h>
 
 #include <chrono>
+#include <thread>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -18,6 +19,7 @@ namespace {
 constexpr const char* kDefaultDevice = "/dev/ttyACM0";
 constexpr double kDefaultSeconds = 10.0;
 constexpr double kTransferAllowanceSeconds = 60.0;
+constexpr auto kLineClearSettle = std::chrono::milliseconds(300);
 
 int printUsage() {
     std::fprintf(stderr, "usage: capture_noise output.wav [--seconds s] [--device path]\n");
@@ -35,6 +37,15 @@ int openRawSerial(const char* device) {
     tcsetattr(descriptor, TCSANOW, &settings);
     tcflush(descriptor, TCIOFLUSH);
     return descriptor;
+}
+
+bool clearBoardLine(int descriptor) {
+    if (write(descriptor, "\r\n", 2) != 2) {
+        return false;
+    }
+    std::this_thread::sleep_for(kLineClearSettle);
+    tcflush(descriptor, TCIFLUSH);
+    return true;
 }
 
 std::string receiveUntilFinished(int descriptor, double timeoutSeconds) {
@@ -86,7 +97,8 @@ int main(int argc, char** argv) {
         return 1;
     }
     const std::string command = "capture " + std::to_string(seconds) + "\r\n";
-    if (write(descriptor, command.data(), command.size()) != static_cast<ssize_t>(command.size())) {
+    if (!clearBoardLine(descriptor) ||
+        write(descriptor, command.data(), command.size()) != static_cast<ssize_t>(command.size())) {
         std::fprintf(stderr, "cannot send the capture command\n");
         close(descriptor);
         return 1;
