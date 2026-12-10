@@ -16,13 +16,28 @@ using daisy::UsbHandle;
 
 namespace {
 
-constexpr SaiHandle::Config::SampleRate kSampleRate = SaiHandle::Config::SampleRate::SAI_48KHZ;
+using SampleRate = SaiHandle::Config::SampleRate;
+
+constexpr std::size_t hertzOf(SampleRate rate) {
+    switch (rate) {
+        case SampleRate::SAI_8KHZ: return 8000;
+        case SampleRate::SAI_16KHZ: return 16000;
+        case SampleRate::SAI_32KHZ: return 32000;
+        case SampleRate::SAI_48KHZ: return 48000;
+        case SampleRate::SAI_96KHZ: return 96000;
+        case SampleRate::SAI_192KHZ: return 192000;
+    }
+    return 0;
+}
+
+constexpr SampleRate kSampleRate = SampleRate::SAI_48KHZ;
 constexpr int kBlockSamples = 48;
 constexpr std::size_t kReceiveQueueCharacters = 256;
 constexpr uint32_t kUsbEnumerationWaitMs = 500;
 constexpr uint32_t kReplyFlushWaitMs = 50;
 constexpr uint32_t kConsolePollIntervalMs = 1;
-constexpr std::size_t kCaptureCapacitySamples = 48000 * 10;
+constexpr std::size_t kCaptureCapacitySeconds = 10;
+constexpr std::size_t kCaptureCapacitySamples = hertzOf(kSampleRate) * kCaptureCapacitySeconds;
 constexpr std::size_t kTransmitChunkBytes = 4096;
 constexpr uint32_t kTransmitRetryLimit = 2000;
 
@@ -40,33 +55,79 @@ public:
     InterruptsDisabled& operator=(const InterruptsDisabled&) = delete;
 };
 
-bool transmitAll(const uint8_t* bytes, std::size_t count) {
-    std::size_t sent = 0;
-    uint32_t retries = 0;
-    while (sent < count) {
-        const std::size_t chunk = std::min(kTransmitChunkBytes, count - sent);
-        if (hardware.usb_handle.TransmitInternal(const_cast<uint8_t*>(bytes + sent), chunk) ==
-            UsbHandle::Result::OK) {
+class UsbSerialPort {
+public:
+    bool send(const char* text) { return send(text, std::strlen(text)); }
+
+    bool send(const void* bytes, std::size_t count) {
+        const auto* source = static_cast<const uint8_t*>(bytes);
+        for (std::size_t sent = 0; sent < count;) {
+            const std::size_t chunk = std::min(kTransmitChunkBytes, count - sent);
+            if (!transmitCopy(source + sent, chunk)) {
+                return false;
+            }
             sent += chunk;
-            retries = 0;
-        } else if (++retries > kTransmitRetryLimit) {
-            return false;
-        } else {
+        }
+        return true;
+    }
+
+private:
+    bool transmitCopy(const uint8_t* bytes, std::size_t count) {
+        uint8_t* idleBuffer = stagingBuffers_[nextBuffer_];
+        std::memcpy(idleBuffer, bytes, count);
+        for (uint32_t retries = 0; retries <= kTransmitRetryLimit; ++retries) {
+            if (hardware.usb_handle.TransmitInternal(idleBuffer, count) == UsbHandle::Result::OK) {
+                nextBuffer_ = 1 - nextBuffer_;
+                return true;
+            }
             System::Delay(1);
         }
+        return false;
     }
-    return true;
-}
+
+    uint8_t stagingBuffers_[2][kTransmitChunkBytes];
+    int nextBuffer_ = 0;
+};
+
+class CaptureUploader {
+public:
+    CaptureUploader(UsbSerialPort& port, float sampleRateHz) : port_(port), sampleRateHz_(sampleRateHz) {}
+
+    bool start(float seconds) {
+        const auto count = static_cast<std::size_t>(seconds * sampleRateHz_);
+        if (!capture.arm(count)) {
+            return false;
+        }
+        pending_ = true;
+        return true;
+    }
+
+    void sendWhenComplete() {
+        if (!pending_ || !capture.complete()) {
+            return;
+        }
+        pending_ = false;
+
+        char header[48];
+        std::snprintf(header, sizeof header, "capture %u %u\r\n", static_cast<unsigned>(capture.recorded()),
+                      static_cast<unsigned>(sampleRateHz_));
+
+        port_.send(header) && port_.send(capture.samples(), capture.recorded() * sizeof(float)) &&
+            port_.send("\r\ncapture end\r\n");
+    }
+
+private:
+    UsbSerialPort& port_;
+    float sampleRateHz_;
+    bool pending_ = false;
+};
 
 class DaisyConsoleHost : public ConsoleHost {
 public:
-    DaisyConsoleHost(EffectorProcessor& processor, float sampleRateHz)
-        : processor_(processor), sampleRateHz_(sampleRateHz) {}
+    DaisyConsoleHost(EffectorProcessor& processor, UsbSerialPort& port, CaptureUploader& uploader)
+        : processor_(processor), port_(port), uploader_(uploader) {}
 
-    void write(const char* text) override {
-        hardware.usb_handle.TransmitInternal(reinterpret_cast<uint8_t*>(const_cast<char*>(text)),
-                                             std::strlen(text));
-    }
+    void write(const char* text) override { port_.send(text); }
 
     void applyParameters(const EffectorParameters& next) override {
         InterruptsDisabled audioPaused;
@@ -84,33 +145,15 @@ public:
     }
 
     void startCapture(float seconds) override {
-        const auto count = static_cast<std::size_t>(seconds * sampleRateHz_);
-        if (!capture.arm(count)) {
+        if (!uploader_.start(seconds)) {
             write("capture too long\r\n");
-            return;
         }
-        transmitPending_ = true;
-    }
-
-    void transmitCaptureWhenComplete() {
-        if (!transmitPending_ || !capture.complete()) {
-            return;
-        }
-        transmitPending_ = false;
-        static char header[48];
-        const int headerLength = std::snprintf(header, sizeof header, "capture %u %u\r\n",
-                                               static_cast<unsigned>(capture.recorded()),
-                                               static_cast<unsigned>(sampleRateHz_));
-        static const char footer[] = "\r\ncapture end\r\n";
-        transmitAll(reinterpret_cast<const uint8_t*>(header), static_cast<std::size_t>(headerLength));
-        transmitAll(reinterpret_cast<const uint8_t*>(capture.samples()), capture.recorded() * sizeof(float));
-        transmitAll(reinterpret_cast<const uint8_t*>(footer), sizeof footer - 1);
     }
 
 private:
     EffectorProcessor& processor_;
-    float sampleRateHz_;
-    bool transmitPending_ = false;
+    UsbSerialPort& port_;
+    CaptureUploader& uploader_;
 };
 
 void onUsbReceive(uint8_t* buffer, uint32_t* length) {
@@ -146,13 +189,13 @@ void announceReady(ConsoleHost& host) {
     host.write("effector stage 1 ready. type status\r\n");
 }
 
-[[noreturn]] void runConsole(SerialConsole& console, DaisyConsoleHost& host) {
+[[noreturn]] void runConsole(SerialConsole& console, CaptureUploader& uploader) {
     while (true) {
         char character = 0;
         while (receivedCharacters.pop(character)) {
             console.feed(&character, 1);
         }
-        host.transmitCaptureWhenComplete();
+        uploader.sendWhenComplete();
         System::Delay(kConsolePollIntervalMs);
     }
 }
@@ -165,10 +208,12 @@ int main() {
     const float sampleRateHz = hardware.AudioSampleRate();
     EffectorProcessor processor({sampleRateHz, kBlockSamples});
     EffectorParameters parameters;
-    DaisyConsoleHost host(processor, sampleRateHz);
+    UsbSerialPort port;
+    CaptureUploader uploader(port, sampleRateHz);
+    DaisyConsoleHost host(processor, port, uploader);
     SerialConsole console(processor, parameters, host, sampleRateHz);
 
     startAudio(processor, parameters);
     announceReady(host);
-    runConsole(console, host);
+    runConsole(console, uploader);
 }
