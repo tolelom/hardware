@@ -100,9 +100,18 @@ TEST_CASE("Console accepts leading spaces, tabs and negative decimals") {
 
 TEST_CASE("Console ignores text after a number") {
     Fixture fixture;
-    fixture.feed("tone 440x -20\n");
-    CHECK_NEAR(fixture.host.toneFrequencyHz, 440.0f, 1e-3f);
-    CHECK_NEAR(fixture.host.toneAmplitude, 0.0f, 1e-6f);
+    fixture.feed("trim -3dB\n");
+    CHECK_NEAR(fixture.host.applied.unityTrimDb, -3.0f, 1e-6f);
+}
+
+TEST_CASE("Console rejects a tone without a level instead of silencing it") {
+    Fixture fixture;
+    fixture.feed("tone 440\n");
+    fixture.feed("tone\n");
+    CHECK_NEAR(fixture.host.toneFrequencyHz, -1.0f, 1e-6f);
+    CHECK(fixture.host.writes.size() == 2);
+    CHECK(startsWith(fixture.host.writes[0], "commands:"));
+    CHECK(startsWith(fixture.host.writes[1], "commands:"));
 }
 
 TEST_CASE("Console clamps the sidechain high pass below Nyquist") {

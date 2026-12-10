@@ -147,9 +147,9 @@ void SerialConsole::handleLine(const char* line) {
         printStatus();
         return;
     }
-    if (std::strcmp(commandLine.name, "tone") == 0) {
-        const float amplitude =
-            commandLine.numberCount >= 2 ? parameter_mapping::decibelsToGain(commandLine.numbers[1]) : 0.0f;
+    const bool toneOff = commandLine.numberCount == 1 && commandLine.numbers[0] == 0.0f;
+    if (std::strcmp(commandLine.name, "tone") == 0 && (toneOff || commandLine.numberCount == 2)) {
+        const float amplitude = toneOff ? 0.0f : parameter_mapping::decibelsToGain(commandLine.numbers[1]);
         host_.setTestTone(commandLine.numbers[0], amplitude);
         host_.applyParameters(parameters_);
         printStatus();
