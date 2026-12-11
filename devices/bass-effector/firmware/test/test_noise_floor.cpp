@@ -32,7 +32,7 @@ TEST_CASE("Noise floor weights a sine by the A curve and the 125 to 8000 Hz band
     CHECK(noiseFloorOf(high).bandDynamicRangeDb > 80.0 + 45.0);
 }
 
-// 깨지면: 설계서 4.4절의 "백색 잡음에서 A 가중이 대역보다 2.1dB 크다" 환산과 측정 도구가 어긋난다.
+// 깨지면: 설계서 6.4절의 "백색 잡음에서 A 가중이 대역보다 2.1dB 크다" 환산과 측정 도구가 어긋난다.
 TEST_CASE("White noise reads 2.1 dB lower dynamic range A weighted than in the 125 to 8000 Hz band") {
     const std::vector<float> noise = generateModuleNoise(100.0, secondsToSamples(10.0), 7);
     const NoiseFloor floor = noiseFloorOf(noise);

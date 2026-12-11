@@ -1,18 +1,17 @@
 # 베이스 이펙터
 
-베이스 컴프레서 페달과 그 뒤를 잇는 멀티 이펙터 플랫폼. 두 기기가 코어 코드와 회로 생성기를 함께 쓴다.
+Daisy Seed3 기반 베이스 멀티 이펙터 페달. 하드웨어는 하나이고 이펙터 종류는 펌웨어에서 갈린다. 첫 이펙트는 컴프레서다.
 
 ## 문서
 
 | 문서 | 내용 |
 |---|---|
-| [docs/plan.md](docs/plan.md) | 컴프레서 페달 계획. 단계와 판정 기준, 부품 |
-| [docs/design.md](docs/design.md) | 컴프레서 페달 설계 |
-| [docs/schematic.md](docs/schematic.md) | 컴프레서 회로 값과 결선 |
+| [docs/plan.md](docs/plan.md) | 계획. 단계와 판정 기준, 부품 |
+| [docs/design.md](docs/design.md) | 설계. 요구 사항, 케이스와 패널, 전기 설계, 시험 항목 |
+| [docs/schematic.md](docs/schematic.md) | 회로 값과 결선 |
+| [docs/firmware.md](docs/firmware.md) | 컴프레서 소프트웨어 사양과 코드 구성 |
 | [docs/tools-design.md](docs/tools-design.md) | 설계 검증 도구 |
 | [docs/plan-stage1.md](docs/plan-stage1.md) | 1단계 구현 계획 |
-| [docs/multi-platform-design.md](docs/multi-platform-design.md) | 멀티 이펙터 플랫폼 설계 |
-| [docs/multi-platform-schematic.md](docs/multi-platform-schematic.md) | 멀티 이펙터 플랫폼 회로 값과 결선 |
 
 ## 구성
 
@@ -27,20 +26,20 @@
 | `firmware/tools/offline_render.cpp`, `wav_file`, `render_pipeline` | DI 녹음을 코어에 통과시키는 오프라인 청음 도구 |
 | `firmware/tools/capture_noise.cpp`, `capture_stream`, `noise_floor` | T7 자체 측정. Seed3 입력 캡처를 받아 다이내믹 레인지와 판정 출력 |
 | `hardware/` | KiCad 회로도와 생성기, 넷리스트 |
-| `hardware/spice/` | ngspice 시뮬레이션. 결과는 회로 설계 문서 12절 |
+| `hardware/spice/` | ngspice 시뮬레이션. 결과는 회로 설계 문서 15절 |
 | `hardware/gen_spice.py`, `hardware/ngspice_run.py` | BLOCKS에서 SPICE 넷리스트 생성(`hardware/spice/generated/`), ngspice 실행과 결과 읽기 |
 | `hardware/spice/noise_budget.py`, `hardware/spice/monte_carlo.py` | 잡음 예산, 공차 몬테카를로 |
-| `hardware/pinmap.py` | Seed3 핀 능력 표와 멀티 이펙터 플랫폼 핀 배정 |
-| `hardware/platform_blocks.py`, `hardware/platform.kicad_sch` | 멀티 이펙터 플랫폼 회로 블록과 회로도. 값의 근거는 [docs/multi-platform-schematic.md](docs/multi-platform-schematic.md) |
+| `hardware/circuit.py` | 회로 정의 BLOCKS. 부품 값과 결선의 기준 |
+| `hardware/pinmap.py` | Seed3 핀 능력 표와 핀 배정 |
 | `hardware/tests/` | 설계 검증 도구 테스트 |
-| 저장소 `tools/enclosure/` | 케이스 기구 검사와 타공 도면. 이 페달은 `compressor_1590c`, 멀티 이펙터는 `platform_1590r1` |
+| 저장소 `tools/enclosure/` | 케이스 기구 검사와 타공 도면. 이 페달의 설계 이름은 `platform_1590r1` |
 | `measurements/` | 단계별 실측 기록 |
 
 ## 회로도
 
-`hardware/`에 KiCad 회로도(`bass-compressor.kicad_sch`, KiCad 8 형식)와 그것을 만드는 `gen_schematic.py`,
+`hardware/`에 KiCad 회로도(`effector.kicad_sch`, KiCad 8 형식)와 그것을 만드는 `gen_schematic.py`,
 자동 생성 넷리스트 `netlist.md`가 있다. 값의 근거는 [docs/schematic.md](docs/schematic.md).
-회로도를 손으로 고치지 않고 생성기의 PARTS 표를 고쳐 다시 만든다(실행법과 ERC 명령은 그 문서 10절).
+회로도를 손으로 고치지 않고 `circuit.py`의 BLOCKS를 고쳐 다시 만든다(실행법과 ERC 명령은 그 문서 14절).
 
 ## 설계 검증 도구
 
@@ -53,14 +52,13 @@
     python3 devices/bass-effector/hardware/spice/monte_carlo.py --count 200 --seed 1
     python3 devices/bass-effector/hardware/spice/monte_carlo.py --count 200 --seed 1 --conservative
     python3 -m unittest discover -s tools/enclosure/tests -t tools/enclosure
-    python3 tools/enclosure/enclosure.py --draft
     python3 tools/enclosure/enclosure.py --draft --design platform_1590r1 --dxf
-    python3 devices/bass-effector/hardware/platform_blocks.py --libs <KiCad 9.0.7 .kicad_sym 폴더>
+    python3 devices/bass-effector/hardware/gen_schematic.py --libs <KiCad 9.0.7 .kicad_sym 폴더>
 
 - BLOCKS를 고치면 `gen_spice.py`를 다시 돌린다. 생성물 해시가 다르면 테스트가 실패한다.
 - 몬테카를로 200벌은 수 분 걸린다. `--conservative`는 LT1054 동작 모델 손실을 보수 값으로 고정한다.
-- `--design`의 기본은 `compressor_1590c`다. `--dxf`는 면별 CNC 도면(OUTLINE·CUT·NOTE 층)을 더 쓴다.
-- `platform_blocks.py`는 `spice/generated/platform/`을 쓰고, `--libs`를 주면 `platform.kicad_sch`와 `platform-netlist.md`도 쓴다.
+- `--dxf`는 면별 CNC 도면(OUTLINE·CUT·NOTE 층)을 더 쓴다.
+- `gen_schematic.py`는 `effector.kicad_sch`, `effector.kicad_pro`, `netlist.md`를 쓴다.
   회로도 재생성 테스트는 환경변수 `KICAD_SYMBOL_DIR`에 같은 폴더가 있을 때만 돈다.
 - `enclosure.py --final`은 미측정 값이 하나라도 있으면 도면을 내지 않고 종료 코드 2로 끝난다.
 
@@ -122,7 +120,7 @@ USB CDC(115200 무관, 가상 시리얼)로 붙는다. Linux에서는 `/dev/ttyA
 
 - 오디오는 48kHz, 블록 48샘플(1ms). 입력 1채널을 처리해 출력 두 채널에 같이 내보낸다.
 - 램프는 이펙트 켬·끔(20ms)에만 있다. 시리얼 명령으로 바꾼 입력 드라이브, 블렌드, 출력, 트림, 컴프레서
-  설정은 다음 오디오 블록에서 바로 바뀐다. 설계서 6.3절의 파라미터 램프는 구현되지 않았다.
+  설정은 다음 오디오 블록에서 바로 바뀐다. 블록 안 파라미터 램프는 구현되지 않았다([docs/firmware.md](docs/firmware.md) 3절).
 - 컴프레서는 이펙트가 꺼져 있어도 돈다. `status`의 `gainDb`와 `meter`는 이펙트 꺼짐 상태에서도 감쇠량을 보인다.
 - `Compressor`는 `ratio` 하한을 검사하지 않는다. 1 미만이면 압축 곡선이 성립하지 않고 0이면 게인이 발산한다.
   콘솔의 `ratio`는 `ratioFromKnob`을 거쳐 1~20이 된다.

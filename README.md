@@ -25,8 +25,7 @@ RP2040 · nRF52840 · PocketBeagle 2 · Daisy Seed3 · CircuitPython · Verilog
 | 분리형 무선 컨트롤러 | XIAO nRF52840 ×2 | [계획](devices/split-controller/README.md) |
 | 오디오 플레이어 | PocketBeagle 2 | [계획](devices/audio-player/README.md) |
 | LDAC 송신 동글 | PocketBeagle 2, RPi 3B+ | [계획](devices/ldac-dongle/README.md) |
-| 베이스 컴프레서 페달 | Daisy Seed3 | [계획](devices/bass-effector/docs/plan.md), [설계](devices/bass-effector/docs/design.md), [회로](devices/bass-effector/docs/schematic.md), [검증 도구](devices/bass-effector/docs/tools-design.md), [펌웨어](devices/bass-effector/) |
-| 베이스 멀티 이펙터 플랫폼 | Daisy Seed3 | [설계](devices/bass-effector/docs/multi-platform-design.md), [회로](devices/bass-effector/docs/multi-platform-schematic.md) |
+| 베이스 멀티 이펙터 | Daisy Seed3 | [계획](devices/bass-effector/docs/plan.md), [설계](devices/bass-effector/docs/design.md), [회로](devices/bass-effector/docs/schematic.md), [검증 도구](devices/bass-effector/docs/tools-design.md), [펌웨어 사양](devices/bass-effector/docs/firmware.md), [펌웨어](devices/bass-effector/) |
 | 악보 페달 | XIAO nRF52840 | [설계](devices/page-pedal/README.md) |
 
 ### 학습 트랙

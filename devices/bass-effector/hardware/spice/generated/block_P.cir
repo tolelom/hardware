@@ -1,6 +1,6 @@
 * 자동 생성: gen_spice.py. 손으로 고치지 않는다.
-* P. 출력 잭과 스테레오 출력 자리 (설계서 5.2절). 값은 블록 E와 같다
-* BLOCKS 3696e38f75953e2e
+* P. 출력 잭과 스테레오 출력 자리 (설계서 6.5절). 값은 블록 E와 같다
+* BLOCKS 5d011949e894ad3b
 C70 seed_audio_out2 out2_in 1e-06
 R71 out2_in 0 100000
 XU3A out2_in out2_fb u3a_out vpos vneg opamp_model

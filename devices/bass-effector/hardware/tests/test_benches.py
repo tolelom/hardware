@@ -42,7 +42,7 @@ class BenchTest(unittest.TestCase):
             ".ac dec 50 10 10meg", ".control", "run",
             "meas ac g20k FIND vdb(buf_out) AT=20k", "meas ac g1meg FIND vdb(buf_out) AT=1meg", ".endc", ".end"]) + "\n"
         r = ngspice_run.run_text(text, expect=["g20k", "g1meg"])
-        # T3 예산(20Hz~20kHz ±1dB) 안에서 RF 필터 몫은 0.2dB 이하. 20kHz 전체 응답은 C23 몫 -0.5dB가 따로 있다(회로 설계 12절)
+        # T3 예산(20Hz~20kHz ±1dB) 안에서 RF 필터 몫은 0.2dB 이하. 20kHz 전체 응답은 C23 몫 -0.5dB가 따로 있다(회로 설계 15절)
         self.assertGreater(r["g20k"], -0.2)
         self.assertLess(r["g1meg"], -15.0)
 

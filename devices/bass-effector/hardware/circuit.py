@@ -61,7 +61,7 @@ def _link(ref: str, note: str) -> Part:
 
 
 def _exp_block() -> Block:
-    return Block("N. EXP 입력, 익스프레션 페달과 2버튼 풋스위치 겸용 (설계서 5.2절)", [
+    return Block("N. EXP 입력, 익스프레션 페달과 2버튼 풋스위치 겸용 (설계서 6.5절)", [
         Part("J12", "Connector_Audio", "AudioJack3", "EXP 6.35mm TRS", {"T": "EXP_TIP", "R": "EXP_RING", "S": "GND"},
              note="팁 와이퍼, 링 기준, 슬리브 GND"),
         Part("R50", "Device", "R", "10k", {"1": "SEED_3V3A", "2": "EXP_RING"},
@@ -81,7 +81,7 @@ def _exp_block() -> Block:
 
 def _sd_block() -> Block:
     pull = [("R54", "SDMMC1_CMD"), ("R55", "SDMMC1_D0"), ("R56", "SDMMC1_D1"), ("R57", "SDMMC1_D2"), ("R58", "SDMMC1_D3")]
-    return Block("O. microSD (설계서 5.2절, SDMMC1 4비트)", [
+    return Block("O. microSD (설계서 6.5절, SDMMC1 4비트)", [
         Part("J13", "Connector", "Micro_SD_Card", "microSD 푸시푸시 소켓", {
             "1": N("SDMMC1_D2"), "2": N("SDMMC1_D3"), "3": N("SDMMC1_CMD"), "4": "3V3_AUX",
             "5": "SD_CLK", "6": "GND", "7": N("SDMMC1_D0"), "8": N("SDMMC1_D1"), "9": "GND"},
@@ -95,7 +95,7 @@ def _sd_block() -> Block:
 
 def _stereo_block() -> Block:
     dnp = "DNP(자리만). "
-    return Block("P. 출력 잭과 스테레오 출력 자리 (설계서 5.2절). 값은 블록 E와 같다", [
+    return Block("P. 출력 잭과 스테레오 출력 자리 (설계서 6.5절). 값은 블록 E와 같다", [
         Part("J2", "Connector_Audio", "AudioJack3", "OUT 6.35mm TRS", {"T": "OUT_TIP", "R": "OUT2_TIP", "S": "GND"},
              note="링 = 스테레오 자리. 모노 TS 플러그는 링을 GND에 붙이므로 R70 100Ω이 단락 전류를 막는다"),
         Part("C70", "Device", "C", "1u 필름", {"1": "SEED_AUDIO_OUT2", "2": "OUT2_IN"}, note=dnp + "C3와 같음"),
@@ -114,7 +114,7 @@ def _stereo_block() -> Block:
 
 
 def _midi_block() -> Block:
-    return Block("M. MIDI IN·OUT, TRS 타입 A 3.5mm (설계서 5.2절, MMA CA-033·RP-054)", [
+    return Block("M. MIDI IN·OUT, TRS 타입 A 3.5mm (설계서 6.5절, MMA CA-033·RP-054)", [
         Part("J10", "Connector_Audio", "AudioJack3", "MIDI IN 3.5mm TRS",
              {"T": "MIDI_IN_SINK", "R": "MIDI_IN_SRC", "S": "NC"},
              note="RP-054: 팁 = DIN 5(싱크), 링 = DIN 4(소스), 슬리브 = DIN 2(실드). 수신 쪽 실드는 접지하지 않는다"),
@@ -139,7 +139,7 @@ def _midi_block() -> Block:
 
 
 def _aux_supply_block() -> Block:
-    return Block("L. 보조 3.3V 강압 (설계서 4절·5.2절, TPS562208, 데이터시트 SLVSD91D 7.2절)", [
+    return Block("L. 보조 3.3V 강압 (설계서 5절·6.5절, TPS562208, 데이터시트 SLVSD91D 7.2절)", [
         Part("FB3", "Device", "FerriteBead", "600R@100MHz 1A", {"1": "VSYS", "2": "BUCK_VIN"},
              note="입력 파이 필터. 강압기 입력 리플과 백라이트 PWM 전류가 VSYS를 타고 메인 기판 아날로그단으로 가지 않게 한다"),
         Part("C36", "Device", "C_Polarized", "47u 25V", {"1": "VSYS", "2": "GND"}, note="파이 필터 J21 쪽"),
@@ -165,7 +165,7 @@ def _aux_supply_block() -> Block:
 
 
 def _display_block() -> Block:
-    return Block("K. 화면 Orient AFK320480A0-3.5INTH-ANO (설계서 3절, 모듈 데이터시트 V01 2절·도면)", [
+    return Block("K. 화면 Orient AFK320480A0-3.5INTH-ANO (설계서 4절, 모듈 데이터시트 V01 2절·도면)", [
         Part("J22", "Connector_Generic", "Conn_01x08", "화면 모듈 신호 헤더 2.54mm 8핀", {
             "1": "GND", "2": "3V3_AUX", "3": N("SPI1_SCK"), "4": N("SPI1_MOSI"), "5": N("DISPLAY_RST"),
             "6": N("DISPLAY_DC"), "7": N("SPI1_NSS"), "8": "DISPLAY_BLK"},
@@ -242,7 +242,7 @@ def _controls_block() -> Block:
             Part(f"R{93 + index}", "Device", "R", "470R", {"1": led, "2": f"FSLED{index + 1}_A"}, note="약 2.8mA"),
             Part(f"D{20 + index}", "Device", "LED", f"3mm 풋스위치 {index + 1}", {"1": "GND", "2": f"FSLED{index + 1}_A"}),
         ]
-    return Block("G. 인코더 7개, 풋스위치 3개, LED 3개 (설계서 3절·5.2절)", parts, CONTROL)
+    return Block("G. 인코더 7개, 풋스위치 3개, LED 3개 (설계서 4절·6.5절)", parts, CONTROL)
 
 
 def _flags_block() -> Block:
@@ -257,12 +257,12 @@ def _flags_block() -> Block:
 
 
 def _socket_block() -> Block:
-    return Block("H. Daisy Seed3 소켓 (설계서 5.3절, pinmap.PLATFORM)", [_seed_socket()])
+    return Block("H. Daisy Seed3 소켓 (설계서 6.6절, pinmap.PLATFORM)", [_seed_socket()])
 
 
 # 넷 이름 규칙: SEED_<핀 이름>_<역할>은 Daisy Seed3 핀. J4 핀 번호가 Seed3 물리 핀 번호(데이터시트 표 2)다.
 BLOCKS = [
-    Block("A. 전원 입력, 보호, 내부 전압 (설계서 3.5절, TPS2660 SLVSDG2G, TPS552872 SLVSHG1)", [
+    Block("A. 전원 입력, 보호, 내부 전압 (설계서 2.3절, TPS2660 SLVSDG2G, TPS552872 SLVSHG1)", [
         Part("J3", "Connector", "Barrel_Jack", "DC 9~18V 센터 마이너스", {"1": "GND", "2": "VIN_JACK"},
              note="핀 1 센터 = GND, 핀 2 슬리브 = +V"),
         Part("FB1", "Device", "FerriteBead", "600R@100MHz", {"1": "VIN_JACK", "2": "VIN_RAW"},
@@ -321,7 +321,7 @@ BLOCKS = [
         Part("C28", "Device", "C", "56n", {"1": "BB_RC", "2": "GND"}, note="보상 영점(식 25)"),
         Part("C29", "Device", "C", "22p", {"1": "BB_COMP", "2": "GND"}, note="보상 고주파 극점(식 26)"),
     ]),
-    Block("B. 아날로그 ±전원: VSYS 필터와 LT1054 인버터 (설계서 4.2절, LT1054 SLVS033G 기본 인버터, 그림 30)", [
+    Block("B. 아날로그 ±전원: VSYS 필터와 LT1054 인버터 (설계서 6.2절, LT1054 SLVS033G 기본 인버터, 그림 30)", [
         Part("R16", "Device", "R", "10R", {"1": "VSYS", "2": "VPOS"}, note="+ 레일 필터. 6mA에서 60mV 강하"),
         Part("C10", "Device", "C_Polarized", "100u 25V", {"1": "VPOS", "2": "GND"}, note="+ 레일 필터. 차단 159Hz"),
         Part("C17", "Device", "C", "100n", {"1": "VPOS", "2": "GND"}, note="U1 핀 8 가까이"),
@@ -338,7 +338,7 @@ BLOCKS = [
         Part("C6", "Device", "C_Polarized", "100u 25V", {"1": "GND", "2": "VNEG"}, note="- 레일 필터. + 쪽이 GND. 차단 159Hz"),
         Part("C47", "Device", "C", "100n", {"1": "VNEG", "2": "GND"}, note="U1 핀 4 가까이"),
     ]),
-    Block("C. Seed3 VIN 필터와 전원 감시 (설계서 3.5절, 4.1절)", [
+    Block("C. Seed3 VIN 필터와 전원 감시 (설계서 2.3절, 6.1절)", [
         Part("R32", "Device", "R", "3.3R", {"1": "VSYS", "2": "SEED_VIN"}, note="VIN 필터. 150mA에서 0.5V 강하"),
         Part("C11", "Device", "C_Polarized", "100u 35V", {"1": "SEED_VIN", "2": "GND"}, note="VIN 필터. 차단 0.5kHz"),
         Part("C12", "Device", "C", "100n", {"1": "SEED_VIN", "2": "GND"}, note="핀 39 가까이"),
@@ -347,7 +347,7 @@ BLOCKS = [
         Part("C14", "Device", "C", "100n", {"1": "VMON", "2": "GND"}, note="시정수 0.9ms"),
         Part("R21", "Device", "R", "1k", {"1": "VMON", "2": N("VMON_ADC")}, note="ADC 핀 직렬"),
     ]),
-    Block("D. 입력 네트워크와 버퍼, 패드 (설계서 4.1절)", [
+    Block("D. 입력 네트워크와 버퍼, 패드 (설계서 6.1절)", [
         Part("J1", "Connector_Audio", "AudioJack2", "IN 6.35mm TS", {"T": "IN_TIP", "S": "GND"}),
         Part("R1", "Device", "R", "2.2M", {"1": "IN_A", "2": "GND"}, note="R_pd. K1 NO 접점 쪽"),
         Part("R2", "Device", "R", "10k", {"1": "IN_A", "2": "IN_B"}, note="입력 클램프 전류 제한"),
@@ -361,7 +361,7 @@ BLOCKS = [
         Part("R5", "Device", "R", "820R", {"1": "SEED_AUDIO_IN1", "2": "GND"}, note="패드 션트. 코덱 5k 포함 -16.3dB"),
         Part("C23", "Device", "C", "4.7n", {"1": "SEED_AUDIO_IN1", "2": "GND"}, note="종단. 600Ω과 56kHz"),
     ]),
-    Block("E. 출력단 (설계서 4.2절)", [
+    Block("E. 출력단 (설계서 6.2절)", [
         Part("C3", "Device", "C", "1u 필름", {"1": "SEED_AUDIO_OUT1", "2": "OUT_IN"}, note="R6와 1.6Hz"),
         Part("R6", "Device", "R", "100k", {"1": "OUT_IN", "2": "GND"}, note="출력단 + 입력 바이어스. 모듈 출력 DC 1.65V는 C3가 막는다"),
         Part("U1", "Amplifier_Operational", "TL072", "OPA2992", {"5": "OUT_IN", "6": "FB", "7": "U1B_OUT"},
@@ -374,7 +374,7 @@ BLOCKS = [
         Part("C5", "Device", "C", "10u 50V 무극성", {"1": "OUT_R", "2": "OUT_C"}, note="출력 커플링. 양단 DC가 오프셋 수 mV라 무극성. K1 전환 때 DC 계단이 나가지 않게 둔다(T11)"),
         Part("R10", "Device", "R", "10k", {"1": "OUT_C", "2": "GND"}, note="방전 R. K1 NO 접점 쪽. C5와 0.1s라 부팅 과도가 1초 안에 가라앉는다"),
     ]),
-    Block("F. K1 릴레이 바이패스와 구동 (설계서 3.4절, 5.4절)", [
+    Block("F. K1 릴레이 바이패스와 구동 (설계서 2.2절, 6.7절)", [
         Part("K1", "Relay", "Relay_DPDT", "TQ2-9V",
              {"A1": "K1_A1", "A2": "K1_COIL", "11": "IN_TIP", "12": "BYPASS", "14": "IN_A",
               "21": "OUT_TIP", "22": "BYPASS", "24": "OUT_C"},
@@ -400,9 +400,9 @@ BLOCKS = [
     _exp_block(),
     _sd_block(),
     _stereo_block(),
-    Block("Q1. 기판 연결 메인 쪽 (설계서 4절)", [_link("J20", "조작부 J21과 1:1. 접지는 이 헤더 한 곳에서만 잇는다")]),
+    Block("Q1. 기판 연결 메인 쪽 (설계서 5절)", [_link("J20", "조작부 J21과 1:1. 접지는 이 헤더 한 곳에서만 잇는다")]),
     _flags_block(),
-    Block("Q2. 기판 연결 조작부 쪽 (설계서 4절)", [_link("J21", "메인 J20과 1:1")], CONTROL),
+    Block("Q2. 기판 연결 조작부 쪽 (설계서 5절)", [_link("J21", "메인 J20과 1:1")], CONTROL),
     _aux_supply_block(),
     _display_block(),
     _controls_block(),

@@ -1,6 +1,6 @@
 # 악보 페달 설계서
 
-계획 배경: 멀티 이펙터 [multi-platform-design.md](../bass-effector/docs/multi-platform-design.md), 보드 [parts/xiao-nrf52840.md](../../parts/xiao-nrf52840.md)
+계획 배경: 멀티 이펙터 [design.md](../bass-effector/docs/design.md), 보드 [parts/xiao-nrf52840.md](../../parts/xiao-nrf52840.md)
 최종 갱신: 2026-10-30
 
 ## 1. 무엇을 만드나
@@ -120,7 +120,7 @@ SWD 패드에 보유 Debug Probe를 물리면 부트로더를 지워도 복구�
 
 ## 6. 이펙터 쪽 요구 (멀티 이펙터에 반영함)
 
-- EXP 잭(J12) 링을 ADC로 읽는다. R59 1kΩ + C53 100nF → Seed3 D28(ADC11). 회로 설계 문서 3절.
+- EXP 잭(J12) 링을 ADC로 읽는다. R59 1kΩ + C53 100nF → Seed3 D28(ADC11). 회로 설계 문서 8절.
 - 펌웨어 규칙: 링이 98% 아래에서 일정하면 익스프레션 페달, 아니면 팁·링이 0%로 떨어지는 것을 각각 1·2번 발판 밟음으로 본다.
 - 외장 발판 기능 배정(예: 이펙트 슬롯 토글, 탭 템포)은 이펙터 펌웨어(서브프로젝트 2)에서 정한다.
 

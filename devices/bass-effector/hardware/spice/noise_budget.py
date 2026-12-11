@@ -1,5 +1,5 @@
 """잡음 예산. 입력 경로와 출력 경로의 아날로그 잡음을 ngspice .noise로 구해 코덱 바닥과 합친다.
-설계 검증 도구 설계서 4절. 결과는 회로 설계 12절.
+설계 검증 도구 설계서 4절. 결과는 회로 설계 15절.
 
     python3 devices/bass-effector/hardware/spice/noise_budget.py
 """

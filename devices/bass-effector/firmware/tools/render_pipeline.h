@@ -8,7 +8,7 @@
 
 #include "wav_file.h"
 
-// 스칼렛 INST 0dBFS와 페달 ADC 풀스케일(설계서 3.1절). 둘 다 풀스케일 사인 RMS의 dBu다.
+// 스칼렛 INST 0dBFS와 페달 ADC 풀스케일(설계서 2.1절). 둘 다 풀스케일 사인 RMS의 dBu다.
 constexpr float kScarlettInstrumentFullScaleDbu = 12.5f;
 constexpr float kPedalInputFullScaleDbu = 17.2f;
 constexpr int kRenderSampleRateHz = 48000;

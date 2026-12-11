@@ -1,6 +1,6 @@
 * 자동 생성: gen_spice.py. 손으로 고치지 않는다.
-* G. 인코더 7개, 풋스위치 3개, LED 3개 (설계서 3절·5.2절)
-* BLOCKS 3696e38f75953e2e
+* G. 인코더 7개, 풋스위치 3개, LED 3개 (설계서 4절·6.5절)
+* BLOCKS 5d011949e894ad3b
 R98 3v3_aux u20_reset 10000
 C93 3v3_aux 0 1e-07
 R99 3v3_aux u21_reset 10000
