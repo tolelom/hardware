@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+LOCAL_LIBRARY = "bass_effector"
 PROJECT = "bass-compressor"
 TITLE = "베이스 컴프레서 페달 1호"
 FONT = "(effects (font (size 1.27 1.27)))"
@@ -92,7 +93,8 @@ class Library:
 
     def raw(self, lib: str, name: str) -> list:
         if lib not in self.cache:
-            text = io.open(self.folder / f"{lib}.kicad_sym", encoding="utf-8").read()
+            folder = HERE if lib == LOCAL_LIBRARY else self.folder
+            text = io.open(folder / f"{lib}.kicad_sym", encoding="utf-8").read()
             tree = parse(text)[0]
             self.cache[lib] = {s[1]: s for s in find_all(tree, "symbol")}
         return self.cache[lib][name]
@@ -161,32 +163,61 @@ class Block:
 
 # 넷 이름 규칙: SEED_<핀 이름>_<역할>은 Daisy Seed3 핀. J4 핀 번호가 Seed3 물리 핀 번호(데이터시트 표 2)다.
 BLOCKS = [
-    Block("A. 전원 입력과 보호 (설계서 3.5절)", [
-        Part("J3", "Connector", "Barrel_Jack", "DC 9V 센터 마이너스", {"1": "GND", "2": "VIN_JACK"},
-             note="핀 1 센터 = GND, 핀 2 슬리브 = +9V"),
+    Block("A. 전원 입력, 보호, 내부 전압 (설계서 3.5절, TPS2660 SLVSDG2G, TPS552872 SLVSHG1)", [
+        Part("J3", "Connector", "Barrel_Jack", "DC 8~20V 센터 마이너스", {"1": "GND", "2": "VIN_JACK"},
+             note="핀 1 센터 = GND, 핀 2 슬리브 = +V"),
         Part("FB1", "Device", "FerriteBead", "600R@100MHz", {"1": "VIN_JACK", "2": "VIN_RAW"},
-             note="어댑터 선으로 들어오는 고주파와 페달 안 스위칭 잡음(LT1054, 화면)이 밖으로 나가는 것을 막는다. Seed3 Pedal Dev Kit 전원 입력과 같은 구성"),
-        Part("Q1", "Transistor_FET", "IRF9540N", "IRF9540N", {"1": "VG", "2": "VIN_RAW", "3": "VS"},
-             note="역극성 보호. 드레인이 잭 쪽"),
-        Part("Q2", "Transistor_FET", "IRF9540N", "IRF9540N", {"1": "VG", "2": "V9", "3": "VS"},
-             note="과전압 차단. 드레인이 부하 쪽. Q1과 소스끼리 맞댐"),
-        Part("R13", "Device", "R", "100k", {"1": "VG", "2": "GND"}, note="공통 게이트 풀다운"),
-        Part("Q3", "Transistor_BJT", "2N3906", "2N3906", {"1": "VS", "2": "OV_B", "3": "VG"},
-             note="과전압이면 게이트를 소스로 끌어올린다"),
-        Part("R14", "Device", "R", "10k", {"1": "VS", "2": "OV_B"}, note="Q3 에미터-베이스. 평상시 Q3 차단"),
-        Part("R15", "Device", "R", "4.7k", {"1": "OV_B", "2": "ZK"}, note="Q3 베이스 전류 제한"),
-        Part("D3", "Device", "D_Zener", "1N4742A 12V", {"1": "ZK", "2": "GND"}, note="임계 약 12.7V"),
-        Part("D14", "Device", "D_Zener", "1N4744A 15V", {"1": "VS", "2": "VG"},
-             note="Q1·Q2 게이트 보호. 캐소드가 소스. 꽂는 순간 Vgs를 15V로 제한"),
-        Part("C7", "Device", "C_Polarized", "1000u 25V", {"1": "V9", "2": "GND"}, note="벌크. 차단 시 VIN 4V까지 약 22ms 유지"),
+             note="어댑터 선으로 들어오는 고주파와 페달 안 스위칭 잡음(승강압, LT1054, 화면)이 밖으로 나가는 것을 막는다"),
+        Part("C46", "Device", "C", "100n 50V", {"1": "VIN_RAW", "2": "GND"}, note="U4 IN 가까이. 무극성이라 역극성에도 견딘다"),
+        Part("U4", "Power_Management", "TPS26600PWP", "TPS26600PWP", {
+            "1": "VIN_RAW", "2": "VIN_RAW", "3": "EFUSE_UV", "4": "NC", "5": "EFUSE_OV", "6": "EFUSE_RTN",
+            "7": "NC", "8": "EFUSE_RTN", "9": "GND", "10": "NC", "11": "EFUSE_ILIM", "12": "EFUSE_DVDT",
+            "13": "NC", "14": "NC", "15": "VIN_PROT", "16": "VIN_PROT", "17": "EFUSE_RTN"},
+            note="역극성 -60V, 과전압·저전압 차단, 전류 제한, 역전류 차단. MODE를 RTN에 붙여 전류 제한 후 자동 재시도. "
+                 "SHDN은 내부 풀업으로 켜짐. RTN을 GND에 붙이면 역극성 보호가 꺼진다(데이터시트 9.3.5.5)"),
+        Part("R13", "Device", "R", "820k", {"1": "VIN_RAW", "2": "EFUSE_UV"}, note="문턱 사다리 상. 저전압 켜짐 6.7V"),
+        Part("R14", "Device", "R", "120k", {"1": "EFUSE_UV", "2": "EFUSE_OV"}, note="문턱 사다리 중"),
+        Part("R15", "Device", "R", "56k", {"1": "EFUSE_OV", "2": "EFUSE_RTN"}, note="문턱 사다리 하. 과전압 차단 21.2V"),
+        Part("R34", "Device", "R", "8.2k", {"1": "EFUSE_ILIM", "2": "EFUSE_RTN"}, note="전류 제한 1.46A(12/R[kΩ])"),
+        Part("C13", "Device", "C", "1.5u 16V", {"1": "EFUSE_DVDT", "2": "EFUSE_RTN"},
+             note="출력 상승 77V/s. 벌크 3000µF 기준 돌입 약 0.24A"),
+        Part("C7", "Device", "C_Polarized", "1500u 35V", {"1": "VIN_PROT", "2": "GND"},
+             note="벌크. 어댑터가 빠지면 승강압이 이 에너지로 VSYS를 유지한다"),
+        Part("C38", "Device", "C", "10u 50V", {"1": "VIN_PROT", "2": "GND"}, note="U5 VIN 입력 리플"),
+        Part("C39", "Device", "C", "10u 50V", {"1": "VIN_PROT", "2": "GND"}, note="U5 VIN 입력 리플"),
+        Part("C41", "Device", "C", "100n 50V", {"1": "VIN_PROT", "2": "GND"}, note="U5 VIN 핀 바로 옆"),
+        Part("R37", "Device", "R", "549k", {"1": "VIN_PROT", "2": "BB_EN"}, note="EN/UVLO 상. 켜짐 6.6V, 꺼짐 3.8V(히스테리시스 5µA × R37)"),
+        Part("R38", "Device", "R", "127k", {"1": "BB_EN", "2": "GND"}, note="EN/UVLO 하"),
+        Part("U5", "bass_effector", "TPS552872", "TPS552872", {
+            "1": "BB_EN", "2": "BB_VCC", "3": "NC", "4": "NC", "5": "GND", "6": "BB_FSW", "7": "VIN_PROT",
+            "8": "BB_SW1", "9": "GND", "10": "BB_SW2", "11": "VSYS", "12": "VSYS", "13": "VSYS", "14": "BB_FB",
+            "15": "BB_COMP", "16": "NC", "17": "GND", "18": "BB_VCC", "19": "BB_BOOT2", "20": "BB_BOOT1",
+            "21": "BB_VCC"},
+            note="승강압. MODE 높음 = 강제 PWM, DITH/SYNC 접지 = 확산 스펙트럼 끔, EXTVCC 높음 = 내부 LDO. "
+                 "ISP·ISN을 VOUT에 붙여 출력 전류 제한을 쓰지 않는다"),
+        Part("R39", "Device", "R", "49.9k", {"1": "BB_FSW", "2": "GND"}, note="스위칭 395kHz(1000/(0.05R+35) MHz)"),
+        Part("C25", "Device", "C", "10u 16V", {"1": "BB_VCC", "2": "GND"}, note="내부 LDO 출력. 4.7µF 이상"),
+        Part("C26", "Device", "C", "100n", {"1": "BB_BOOT1", "2": "BB_SW1"}, note="벅 쪽 부트스트랩"),
+        Part("C27", "Device", "C", "100n", {"1": "BB_BOOT2", "2": "BB_SW2"}, note="부스트 쪽 부트스트랩"),
+        Part("L1", "Device", "L", "4.7u", {"1": "BB_SW1", "2": "BB_SW2"},
+             note="차폐형, 포화 3A 이상. 입력 4V 부스트에서 최대 2A"),
+        Part("C42", "Device", "C", "22u 25V", {"1": "VSYS", "2": "GND"}, note="출력. 4개 합쳐 바이어스 뒤 약 50µF"),
+        Part("C43", "Device", "C", "22u 25V", {"1": "VSYS", "2": "GND"}, note="출력"),
+        Part("C44", "Device", "C", "22u 25V", {"1": "VSYS", "2": "GND"}, note="출력"),
+        Part("C45", "Device", "C", "22u 25V", {"1": "VSYS", "2": "GND"}, note="출력"),
+        Part("R35", "Device", "R", "154k 0.1%", {"1": "VSYS", "2": "BB_FB"}, note="귀환 상. VSYS = 1.2 × (1 + 154/20) = 10.44V"),
+        Part("R36", "Device", "R", "20k 0.1%", {"1": "BB_FB", "2": "GND"}, note="귀환 하"),
+        Part("R44", "Device", "R", "10k", {"1": "BB_COMP", "2": "BB_RC"}, note="보상. 교차 10kHz(데이터시트 식 24)"),
+        Part("C28", "Device", "C", "56n", {"1": "BB_RC", "2": "GND"}, note="보상 영점(식 25)"),
+        Part("C29", "Device", "C", "22p", {"1": "BB_COMP", "2": "GND"}, note="보상 고주파 극점(식 26)"),
     ]),
     Block("B. LT1054 더블러와 아날로그 레일 (설계서 4.2절, 데이터시트 그림 20)", [
         Part("U2", "Regulator_SwitchedCapacitor", "LT1054", "LT1054CP",
-             {"8": "V9", "3": "GND", "5": "GND", "2": "PUMP", "1": "NC", "4": "NC", "6": "NC", "7": "NC"},
+             {"8": "VSYS", "3": "GND", "5": "GND", "2": "PUMP", "1": "NC", "4": "NC", "6": "NC", "7": "NC"},
              note="양전압 더블러. VOUT은 GND, CAP-·FB·OSC·VREF 개방"),
-        Part("C16", "Device", "C_Polarized", "10u 50V", {"1": "V9", "2": "GND"}, note="LT1054 입력. 핀 8 가까이"),
+        Part("C16", "Device", "C_Polarized", "10u 50V", {"1": "VSYS", "2": "GND"}, note="LT1054 입력. 핀 8 가까이"),
         Part("C8", "Device", "C_Polarized", "10u 50V", {"1": "PUMPX", "2": "PUMP"}, note="펌프. + 쪽이 다이오드 접점"),
-        Part("D1", "Device", "D_Schottky", "1N5819", {"1": "PUMPX", "2": "V9"}, note="애노드 9V"),
+        Part("D1", "Device", "D_Schottky", "1N5819", {"1": "PUMPX", "2": "VSYS"}, note="애노드 VSYS"),
         Part("D2", "Device", "D_Schottky", "1N5819", {"1": "VRAIL_RAW", "2": "PUMPX"}),
         Part("C9", "Device", "C_Polarized", "100u 35V", {"1": "VRAIL_RAW", "2": "GND"}, note="더블러 출력"),
         Part("R16", "Device", "R", "10R", {"1": "VRAIL_RAW", "2": "VRAIL"}, note="레일 필터. 6mA에서 60mV 강하"),
@@ -197,12 +228,12 @@ BLOCKS = [
         Part("C6", "Device", "C_Polarized", "100u 35V", {"1": "VBIAS", "2": "GND"}, note="Vbias. 20Hz에서 80옴"),
     ]),
     Block("C. Seed3 VIN 필터와 전원 감시 (설계서 3.5절, 4.1절)", [
-        Part("R32", "Device", "R", "3.3R", {"1": "V9", "2": "SEED_VIN"}, note="VIN 필터. 150mA에서 0.5V 강하"),
+        Part("R32", "Device", "R", "3.3R", {"1": "VSYS", "2": "SEED_VIN"}, note="VIN 필터. 150mA에서 0.5V 강하"),
         Part("C11", "Device", "C_Polarized", "100u 35V", {"1": "SEED_VIN", "2": "GND"}, note="VIN 필터. 차단 0.5kHz"),
         Part("C12", "Device", "C", "100n", {"1": "SEED_VIN", "2": "GND"}, note="핀 39 가까이"),
-        Part("R19", "Device", "R", "47k", {"1": "V9", "2": "VMON"}, note="감시 분압 상. 18V에서 3.16V"),
+        Part("R19", "Device", "R", "100k", {"1": "VIN_PROT", "2": "VMON"}, note="입력 감시 분압 상. 30V에서 2.73V"),
         Part("R20", "Device", "R", "10k", {"1": "VMON", "2": "GND"}, note="감시 분압 하"),
-        Part("C14", "Device", "C", "100n", {"1": "VMON", "2": "GND"}, note="시정수 0.8ms"),
+        Part("C14", "Device", "C", "100n", {"1": "VMON", "2": "GND"}, note="시정수 0.9ms"),
         Part("R21", "Device", "R", "1k", {"1": "VMON", "2": "SEED_A5_VMON"}, note="ADC 핀 직렬"),
     ]),
     Block("D. 입력 네트워크와 버퍼, 패드 (설계서 4.1절)", [
@@ -216,18 +247,18 @@ BLOCKS = [
         Part("U1", "Amplifier_Operational", "TL072", "OPA2992", {"3": "IN_C", "2": "BUF_OUT", "1": "BUF_OUT"},
              unit=1, note="A: 유니티 버퍼"),
         Part("C2", "Device", "C_Polarized", "47u 50V", {"1": "BUF_OUT", "2": "PAD_IN"}, note="패드 커플링. 0.85Hz. + 쪽이 버퍼"),
-        Part("R4", "Device", "R", "3.3k", {"1": "PAD_IN", "2": "SEED_AUDIO_IN1"}, note="패드 직렬"),
-        Part("R5", "Device", "R", "820R", {"1": "SEED_AUDIO_IN1", "2": "GND"}, note="패드 션트. 코덱 5k 포함 -15.1dB"),
-        Part("C23", "Device", "C", "4.7n", {"1": "SEED_AUDIO_IN1", "2": "GND"}, note="종단. 580Ω과 58kHz"),
+        Part("R4", "Device", "R", "3.9k", {"1": "PAD_IN", "2": "SEED_AUDIO_IN1"}, note="패드 직렬"),
+        Part("R5", "Device", "R", "820R", {"1": "SEED_AUDIO_IN1", "2": "GND"}, note="패드 션트. 코덱 5k 포함 -16.3dB"),
+        Part("C23", "Device", "C", "4.7n", {"1": "SEED_AUDIO_IN1", "2": "GND"}, note="종단. 600Ω과 56kHz"),
     ]),
     Block("E. 출력단 (설계서 4.2절)", [
         Part("C3", "Device", "C", "1u 필름", {"1": "SEED_AUDIO_OUT1", "2": "OUT_IN"}, note="R6와 1.6Hz"),
         Part("R6", "Device", "R", "100k", {"1": "OUT_IN", "2": "VBIAS"}, note="출력단 + 입력 바이어스"),
         Part("U1", "Amplifier_Operational", "TL072", "OPA2992", {"5": "OUT_IN", "6": "FB", "7": "U1B_OUT"},
-             unit=2, note="B: 비반전 +15.1dB"),
+             unit=2, note="B: 비반전 +16.4dB"),
         Part("U1", "Amplifier_Operational", "TL072", "OPA2992", {"8": "VRAIL", "4": "GND"},
              unit=3, note="전원"),
-        Part("R7", "Device", "R", "47k", {"1": "U1B_OUT", "2": "FB"}, note="피드백. 게인 1 + 47k/10k = 5.7"),
+        Part("R7", "Device", "R", "56k", {"1": "U1B_OUT", "2": "FB"}, note="피드백. 게인 1 + 56k/10k = 6.6"),
         Part("R8", "Device", "R", "10k", {"1": "FB", "2": "FB_C"}),
         Part("C4", "Device", "C_Polarized", "10u 50V", {"1": "FB_C", "2": "GND"}, note="DC 게인 1. + 쪽이 R8"),
         Part("R9", "Device", "R", "100R", {"1": "U1B_OUT", "2": "OUT_R"}, note="케이블 용량 분리"),
@@ -237,10 +268,11 @@ BLOCKS = [
     ]),
     Block("F. K1 릴레이 바이패스와 구동 (설계서 3.4절, 5.4절)", [
         Part("K1", "Relay", "Relay_DPDT", "TQ2-9V",
-             {"A1": "V9", "A2": "K1_COIL", "11": "IN_TIP", "12": "BYPASS", "14": "IN_A",
+             {"A1": "K1_A1", "A2": "K1_COIL", "11": "IN_TIP", "12": "BYPASS", "14": "IN_A",
               "21": "OUT_TIP", "22": "BYPASS", "24": "OUT_C"},
              note="코일 꺼짐 = NC = 트루 바이패스. 11·21 COM, 12·22 NC, 14·24 NO"),
-        Part("D4", "Device", "D", "1N4148", {"1": "V9", "2": "K1_COIL"}, note="플라이백. 캐소드 9V"),
+        Part("R33", "Device", "R", "100R", {"1": "VSYS", "2": "K1_A1"}, note="VSYS 10.5V를 코일 정격 9V로. 15.5mA에서 1.5V"),
+        Part("D4", "Device", "D", "1N4148", {"1": "K1_A1", "2": "K1_COIL"}, note="플라이백. 캐소드가 코일 위쪽"),
         Part("Q4", "Transistor_BJT", "2N3904", "2N3904", {"1": "GND", "2": "Q4_B", "3": "K1_COIL"}),
         Part("R17", "Device", "R", "2.2k", {"1": "SEED_D0_K1DRV", "2": "Q4_B"}, note="베이스 1.2mA"),
         Part("R18", "Device", "R", "10k", {"1": "Q4_B", "2": "GND"}, note="리셋 중 K1 해제"),
@@ -284,7 +316,6 @@ BLOCKS = [
     ]),
     Block("I. ERC용 전원 플래그. GND는 U2 VOUT(전원 출력 핀)이 구동하므로 플래그를 두지 않는다", [
         Part("PF1", "power", "PWR_FLAG", "PWR_FLAG", {"1": "VIN_RAW"}),
-        Part("PF2", "power", "PWR_FLAG", "PWR_FLAG", {"1": "V9"}),
         Part("PF3", "power", "PWR_FLAG", "PWR_FLAG", {"1": "VRAIL"}),
         Part("PF4", "power", "PWR_FLAG", "PWR_FLAG", {"1": "SEED_3V3A"}),
         Part("PF6", "power", "PWR_FLAG", "PWR_FLAG", {"1": "SEED_3V3D"}),

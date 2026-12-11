@@ -1,4 +1,4 @@
-"""몬테카를로. 공차와 어댑터 전압 범위에서 레일, 패드 비율, 출력 스윙, Vbias 비의 분포를 본다.
+"""몬테카를로. 공차와 내부 전압(VSYS) 범위에서 레일, 패드 비율, 출력 스윙, Vbias 비의 분포를 본다.
 설계 검증 도구 설계서 3.4절.
 
     python3 devices/bass-effector/hardware/spice/monte_carlo.py [--count 200] [--seed 1]
@@ -28,9 +28,11 @@ FILM_OR_CERAMIC = 0.10
 # 데이터시트는 다른 구성에서 손실이 더 클 수 있다고 적는다. 기존 모델 25옴(10mA 손실 약 1.05V)은 보수 시나리오
 LT1054_RON_DATASHEET = (7.9, 12.7)
 LT1054_RON_CONSERVATIVE = (25.0, 25.0)
-JUDGEMENTS = [("rail_min", "아날로그 레일 최솟값 V", lambda v: v >= 16.1, "16.1 이상"),
-              ("pad_db", "패드 비율 dB", lambda v: abs(v + 15) <= 1.5, "-15 ±1.5"),
-              ("out_dbu", "출력단 0dBFS 스윙 dBu", lambda v: v >= 16.5, "+16.5 이상"),
+VSYS = 10.5
+VSYS_TOLERANCE = 0.02
+JUDGEMENTS = [("rail_min", "아날로그 레일 최솟값 V", lambda v: v >= 18.5, "18.5 이상"),
+              ("pad_db", "패드 비율 dB", lambda v: abs(v + 16.3) <= 1.5, "-16.3 ±1.5"),
+              ("out_dbu", "출력단 0dBFS 스윙 dBu", lambda v: v >= 18.0, "+18.0 이상"),
               ("vbias_ratio", "Vbias / 레일", lambda v: abs(v - 0.5) <= 0.01, "0.5 ±2%")]
 
 
@@ -52,7 +54,7 @@ TOLERANCES = _tolerances()
 
 @dataclass(frozen=True)
 class Sample:
-    adapter_v: float
+    vsys_v: float
     schottky_vf: float
     lt1054_ron: float
     codec_ohm: float
@@ -65,9 +67,9 @@ def sample_scales(rng: random.Random, tolerances: dict[str, float]) -> dict[str,
 
 def draw(rng: random.Random, zero: bool = False, ron_range: tuple[float, float] = LT1054_RON_DATASHEET) -> Sample:
     if zero:
-        return Sample(9.0, 0.3125, 25.0, 5000.0, {ref: 1.0 for ref in TOLERANCES})
+        return Sample(VSYS, 0.3125, 25.0, 5000.0, {ref: 1.0 for ref in TOLERANCES})
     scales = sample_scales(rng, TOLERANCES)
-    return Sample(rng.uniform(8.7, 9.6), rng.uniform(0.25, 0.45), rng.uniform(*ron_range), rng.uniform(4000.0, 6000.0),
+    return Sample(rng.uniform(VSYS * (1 - VSYS_TOLERANCE), VSYS * (1 + VSYS_TOLERANCE)), rng.uniform(0.25, 0.45), rng.uniform(*ron_range), rng.uniform(4000.0, 6000.0),
                   scales)
 
 
@@ -90,8 +92,8 @@ def simulate(sample: Sample, workdir: Path) -> dict[str, float]:
     _write(workdir, sample)
     rail = ngspice_run.run_text("\n".join([
         "* MC 레일", ".include models.inc", ".include lt1054_behavioral.inc",
-        ".include generated/block_A.cir", ".include generated/block_B.cir",
-        f"Vin vin_raw 0 {sample.adapter_v:.4f}", "Rv9 v9 0 40", "Rload vrail 0 2800",
+        ".include generated/block_B.cir",
+        f"Vsys vsys 0 {sample.vsys_v:.4f}", "Rload vrail 0 2800",
         f".param ron_value={sample.lt1054_ron:.3f}",
         ".tran 1u 150m", ".control", "run",
         "meas tran rail_min MIN v(vrail) from=100m to=150m", ".endc", ".end"]) + "\n",

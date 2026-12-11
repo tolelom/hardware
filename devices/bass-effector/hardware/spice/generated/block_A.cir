@@ -1,13 +1,30 @@
 * 자동 생성: gen_spice.py. 손으로 고치지 않는다.
-* A. 전원 입력과 보호 (설계서 3.5절)
-* BLOCKS 0df6b7d85cd821a3
+* A. 전원 입력, 보호, 내부 전압 (설계서 3.5절, TPS2660 SLVSDG2G, TPS552872 SLVSHG1)
+* BLOCKS c55c2c9aa2c5c0e8
 RFB1 vin_jack vin_raw 0.05
-XQ1 vin_raw vg vs IRF9540N
-XQ2 v9 vg vs IRF9540N
-R13 vg 0 100000
-Q3 vg ov_b vs Q2N3906
-R14 vs ov_b 10000
-R15 ov_b zk 4700
-D3 0 zk DZ12
-D14 vg vs DZ15
-C7 v9 0 0.001
+C46 vin_raw 0 1e-07
+R13 vin_raw efuse_uv 820000
+R14 efuse_uv efuse_ov 120000
+R15 efuse_ov efuse_rtn 56000
+R34 efuse_ilim efuse_rtn 8200
+C13 efuse_dvdt efuse_rtn 1.5e-06
+C7 vin_prot 0 0.0015
+C38 vin_prot 0 1e-05
+C39 vin_prot 0 1e-05
+C41 vin_prot 0 1e-07
+R37 vin_prot bb_en 549000
+R38 bb_en 0 127000
+R39 bb_fsw 0 49900
+C25 bb_vcc 0 1e-05
+C26 bb_boot1 bb_sw1 1e-07
+C27 bb_boot2 bb_sw2 1e-07
+LL1 bb_sw1 bb_sw2 4.7e-06
+C42 vsys 0 2.2e-05
+C43 vsys 0 2.2e-05
+C44 vsys 0 2.2e-05
+C45 vsys 0 2.2e-05
+R35 vsys bb_fb 154000
+R36 bb_fb 0 20000
+R44 bb_comp bb_rc 10000
+C28 bb_rc 0 5.6e-08
+C29 bb_comp 0 2.2e-11

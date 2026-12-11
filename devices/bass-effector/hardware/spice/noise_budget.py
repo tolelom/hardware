@@ -99,7 +99,7 @@ def noise_text(body: list[str], output: str, source: str, data_file: str, en: st
 
 
 def input_body(condition: str) -> list[str]:
-    lines = [".include generated/block_D.cir", "Vrail vrail 0 16.9", "Rcodec seed_audio_in1 0 5k noisy=0"]
+    lines = [".include generated/block_D.cir", "Vrail vrail 0 20.0", "Rcodec seed_audio_in1 0 5k noisy=0"]
     if condition == "short":
         return lines + ["Vin in_a 0 DC 0 AC 1"]
     return lines + ["Vin src 0 DC 0 AC 1", f"Rpick src p1 {PICKUP['r']}", f"Lpick p1 in_a {PICKUP['l']}",
@@ -107,7 +107,7 @@ def input_body(condition: str) -> list[str]:
 
 
 def output_body(source_ohm: float) -> list[str]:
-    return [".include generated/block_E.cir", "Vrail vrail 0 16.9", "Vdac dac 0 DC 1.65 AC 1",
+    return [".include generated/block_E.cir", "Vrail vrail 0 20.0", "Vdac dac 0 DC 1.65 AC 1",
             f"Rdac dac seed_audio_out1 {max(source_ohm, 1e-3):g} noisy=0", "Rjack out_c 0 10k noisy=0"]
 
 

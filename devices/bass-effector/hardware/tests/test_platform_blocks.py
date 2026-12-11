@@ -11,6 +11,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import gen_spice  # noqa: E402
 import pinmap  # noqa: E402
 import platform_blocks as pb  # noqa: E402
+from tests.test_gen_schematic import buckboost_start, buckboost_stop, value  # noqa: E402
+
+VSYS_LOAD_WATTS = 4.3
+CONVERTER_EFFICIENCY = 0.85
+OPERATE_MIN = 8.0
+VMON_TRIP_DROP = 1.0
+K1_RELEASE_BUDGET = 0.008
+EFUSE_LIMIT_KOHM_AMPS = 12.0
+EFUSE_LIMIT_SPREAD = 0.945
+EFUSE_SLEW_CURRENT_MAX = 5.5e-6
+EFUSE_SLEW_GAIN_MAX = 25.5
 
 
 class PlatformBlocksTest(unittest.TestCase):
@@ -75,8 +86,8 @@ class PlatformBlocksTest(unittest.TestCase):
         buck = self.part("U10")
         self.assertEqual(buck.value, "TPS562208")
         vin = buck.nets["3"]
-        self.assertNotEqual(vin, "V9")
-        filters = [p for p in self.all_parts() if p.name == "FerriteBead" and set(p.nets.values()) == {"V9", vin}]
+        self.assertNotEqual(vin, "VSYS")
+        filters = [p for p in self.all_parts() if p.name == "FerriteBead" and set(p.nets.values()) == {"VSYS", vin}]
         self.assertEqual(len(filters), 1)
         bulk = [p for p in self.all_parts() if p.name.startswith("C") and vin in p.nets.values()
                 and gen_spice.parse_value(p.value) >= 10e-6 * 0.999]
@@ -92,13 +103,29 @@ class PlatformBlocksTest(unittest.TestCase):
             with self.subTest(pedal=pedal):
                 self.assertLess(pedal / (pedal + series), pb.EXP_UNPLUGGED_THRESHOLD - 0.005)
 
-    def test_bulk_holds_v9_long_enough_to_release_k1(self) -> None:
-        # 어댑터를 뽑은 뒤 V9가 5.5V(레일이 Vbias에 닿기 시작)로 떨어지기 전에 감지 1ms + 평균 2ms + K1 릴리즈 2ms
-        # + 여유 3ms가 끝나야 한다. 강압기가 섞인 부하라 정전력 3.87W(9V 430mA)로 본다
-        bulk = sum(gen_spice.parse_value(p.value) for p in self.all_parts()
-                   if p.name == "C_Polarized" and set(p.nets.values()) == {"V9", "GND"})
-        seconds = bulk * (9.0 ** 2 - 5.5 ** 2) / (2 * 3.87)
-        self.assertGreaterEqual(seconds, 0.008, f"벌크 {bulk * 1e6:.0f}µF, {seconds * 1e3:.1f}ms")
+    def input_bulk(self) -> float:
+        return sum(gen_spice.parse_value(p.value) for p in self.all_parts()
+                   if p.name.startswith("C") and set(p.nets.values()) == {"VIN_PROT", "GND"})
+
+    def input_power(self) -> float:
+        return VSYS_LOAD_WATTS / CONVERTER_EFFICIENCY
+
+    def test_bulk_holds_vsys_long_enough_to_release_k1(self) -> None:
+        # 최저 입력 8V에서 어댑터를 뽑으면 VMON이 1V 하락을 감지한 뒤 승강압이 멈추기 전에
+        # 감지 지연 1ms + 평균 2ms + K1 릴리즈 2ms + 여유 3ms가 끝나야 한다. 승강압 입력은 정전력으로 본다.
+        # 깨지면: 어댑터가 빠질 때 K1이 풀리기 전에 Seed3가 꺼져 앰프로 팝이 나간다
+        trip = OPERATE_MIN - VMON_TRIP_DROP
+        stop = buckboost_stop(high=True)
+        seconds = self.input_bulk() * (trip ** 2 - stop ** 2) / (2 * self.input_power())
+        self.assertGreaterEqual(seconds, K1_RELEASE_BUDGET, f"벌크 {self.input_bulk() * 1e6:.0f}µF, {seconds * 1e3:.1f}ms")
+
+    def test_efuse_limit_covers_inrush_and_converter_start(self) -> None:
+        # 보호 IC 출력이 오르는 동안 벌크 충전 전류와, 승강압이 켜지는 순간의 입력 전류를 합쳐도 전류 제한 아래다.
+        # 깨지면: 전원을 꽂을 때마다 보호 IC가 전류 제한·재시도를 반복해 켜지지 않는다
+        limit = EFUSE_LIMIT_KOHM_AMPS / (value("R34") / 1e3) * EFUSE_LIMIT_SPREAD
+        slew = EFUSE_SLEW_CURRENT_MAX * EFUSE_SLEW_GAIN_MAX / value("C13")
+        demand = self.input_bulk() * slew + self.input_power() / buckboost_start(high=False)
+        self.assertGreater(limit, demand, f"제한 {limit:.2f}A, 필요 {demand:.2f}A")
 
     def test_exp_jack_reads_both_tip_and_ring(self) -> None:
         # EXP 잭은 익스프레션 페달과 2버튼 풋스위치(팁–슬리브 1번, 링–슬리브 2번)를 둘 다 받는다.

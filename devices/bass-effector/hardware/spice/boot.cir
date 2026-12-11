@@ -1,8 +1,8 @@
-* 부팅 과도: 레일이 20ms에 걸쳐 0에서 16.9V로, 모듈 출력 DC 1.65V가 100ms에 서는 경우 OUT_C(K1 NO 접점 쪽) 잔류 전압
+* 부팅 과도: 레일이 20ms에 걸쳐 0에서 19.4V로, 모듈 출력 DC 1.65V가 100ms에 서는 경우 OUT_C(K1 NO 접점 쪽) 잔류 전압
 .include opamp_rr.inc
 .include generated/vbias.cir
 .include generated/block_E.cir
-Vrail vrail 0 PWL(0 0 20m 16.9)
+Vrail vrail 0 PWL(0 0 20m 19.4)
 Vseed seed_audio_out1 0 PWL(0 0 100m 1.65)
 .tran 1m 15
 .control

@@ -54,7 +54,7 @@ def _seed_socket() -> Part:
 N = pinmap.net
 # 2×10 헤더 핀 1~20의 넷. 메인 J20과 조작부 J21이 같은 순서로 잇는다
 BOARD_LINK = [
-    "V9", "GND", "3V3_AUX", "GND",
+    "VSYS", "GND", "3V3_AUX", "GND",
     N("SPI1_SCK"), N("SPI1_MOSI"), N("SPI1_NSS"), N("DISPLAY_DC"), N("DISPLAY_RST"), N("DISPLAY_BL_PWM"),
     N("I2C1_SCL"), N("I2C1_SDA"), N("MCP_INT_A"), N("MCP_INT_B"),
     N("FS1"), N("FS2"), N("FS3"), N("LED1"), N("LED2"), N("LED3"),
@@ -147,9 +147,9 @@ def _midi_block() -> Block:
 
 def _aux_supply_block() -> Block:
     return Block("[조작부] L. 보조 3.3V 강압 (설계서 4절·5.2절, TPS562208, 데이터시트 SLVSD91D 7.2절)", [
-        Part("FB3", "Device", "FerriteBead", "600R@100MHz 1A", {"1": "V9", "2": "BUCK_VIN"},
-             note="입력 파이 필터. 강압기 입력 리플과 백라이트 PWM 전류가 V9를 타고 메인 기판 아날로그단으로 가지 않게 한다"),
-        Part("C36", "Device", "C_Polarized", "47u 25V", {"1": "V9", "2": "GND"}, note="파이 필터 J21 쪽"),
+        Part("FB3", "Device", "FerriteBead", "600R@100MHz 1A", {"1": "VSYS", "2": "BUCK_VIN"},
+             note="입력 파이 필터. 강압기 입력 리플과 백라이트 PWM 전류가 VSYS를 타고 메인 기판 아날로그단으로 가지 않게 한다"),
+        Part("C36", "Device", "C_Polarized", "47u 25V", {"1": "VSYS", "2": "GND"}, note="파이 필터 J21 쪽"),
         Part("U10", "Regulator_Switching", "TPS562200", "TPS562208", {
             "1": "GND", "2": "BUCK_SW", "3": "BUCK_VIN", "4": "BUCK_FB", "5": "BUCK_EN", "6": "BUCK_BST"},
             note="VIN 4.5~17V, 2A, 580kHz, 강제 연속 모드(FCCM). 경부하에서도 주파수가 오디오 대역으로 내려가지 않는다. "
@@ -254,17 +254,16 @@ def _controls_block() -> Block:
 
 def _holdup_block() -> Block:
     return Block("[메인] A2. 전원 차단 유지 보강 (설계서 5.4절)", [
-        Part("C37", "Device", "C_Polarized", "1000u 25V", {"1": "V9", "2": "GND"},
-             note="C7과 병렬, 합계 2000µF. 플랫폼 부하(9V 약 430mA, 강압기 포함 정전력 약 3.87W)에서 어댑터를 뽑은 뒤 "
-                  "V9가 5.5V까지 13.1ms(1000µF면 6.6ms). 감지 1ms + 평균 2ms + K1 릴리즈 2ms + 여유 3ms = 8ms를 넘긴다. "
-                  "높이 20mm 이하 품번을 고르고 풋스위치 아래를 피해 놓는다"),
+        Part("C37", "Device", "C_Polarized", "1500u 35V", {"1": "VIN_PROT", "2": "GND"},
+                 note="C7과 병렬, 합계 3000µF. 플랫폼 부하(VSYS 약 4.3W, 승강압 효율 85%로 입력 약 5.1W)에서 8V 어댑터를 뽑으면 "
+                      "VMON이 7V를 지난 뒤 승강압이 멈추는 4.4V까지 약 8.7ms. 감지 1ms + 평균 2ms + K1 릴리즈 2ms + 여유 3ms = 8ms를 넘긴다. "
+                      "높이 25mm 이하 품번을 고르고 풋스위치 아래를 피해 놓는다"),
     ])
 
 
 def _flags_block() -> Block:
     return Block("[메인] I2. ERC용 전원 플래그. GND는 U2 VOUT이 구동한다", [
         Part("PF1", "power", "PWR_FLAG", "PWR_FLAG", {"1": "VIN_RAW"}),
-        Part("PF2", "power", "PWR_FLAG", "PWR_FLAG", {"1": "V9"}),
         Part("PF3", "power", "PWR_FLAG", "PWR_FLAG", {"1": "VRAIL"}),
         Part("PF4", "power", "PWR_FLAG", "PWR_FLAG", {"1": "SEED_3V3A"}),
         Part("PF6", "power", "PWR_FLAG", "PWR_FLAG", {"1": "SEED_3V3D"}),

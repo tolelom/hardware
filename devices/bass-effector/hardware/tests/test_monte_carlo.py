@@ -31,7 +31,7 @@ class ToleranceTest(unittest.TestCase):
         self.assertEqual(a, b)
         for ref, scale in a.scales.items():
             self.assertLessEqual(abs(scale - 1), mc.TOLERANCES[ref] + 1e-12)
-        self.assertTrue(8.7 <= a.adapter_v <= 9.6)
+        self.assertTrue(10.29 <= a.vsys_v <= 10.71)
         self.assertTrue(4000 <= a.codec_ohm <= 6000)
 
     def test_zero_sample_is_nominal(self) -> None:
@@ -57,9 +57,9 @@ class SimulateTest(unittest.TestCase):
     def test_nominal_matches_benches(self) -> None:
         with tempfile.TemporaryDirectory(dir=ngspice_run.SPICE_DIR) as directory:
             result = mc.simulate(mc.draw(random.Random(1), zero=True), Path(directory))
-        self.assertTrue(16.0 < result["rail_min"] < 16.7, result)
-        self.assertAlmostEqual(result["pad_db"], -15.0, delta=0.6)
-        self.assertGreater(result["out_dbu"], 16.5)
+        self.assertTrue(19.0 < result["rail_min"] < 19.6, result)
+        self.assertAlmostEqual(result["pad_db"], -16.3, delta=0.6)
+        self.assertGreater(result["out_dbu"], 18.0)
         self.assertAlmostEqual(result["vbias_ratio"], 0.5, delta=0.002)
 
 

@@ -26,6 +26,8 @@ SKIPPED = {
     ("Interface_Expansion", "MCP23017_SO"),
     ("Isolator", "H11L1"),
     ("Regulator_Switching", "TPS562200"),
+    ("Power_Management", "TPS26600PWP"),
+    ("bass_effector", "TPS552872"),
     ("Switch", "SW_Push"),
     ("power", "PWR_FLAG"),
 }
