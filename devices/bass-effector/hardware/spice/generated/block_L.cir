@@ -1,6 +1,6 @@
 * 자동 생성: gen_spice.py. 손으로 고치지 않는다.
 * L. 보조 3.3V 강압 (설계서 5절·6.5절, TPS562208, 데이터시트 SLVSD91D 7.2절)
-* BLOCKS 5d011949e894ad3b
+* BLOCKS 8ef5639dd0d536b9
 RFB3 vsys buck_vin 0.05
 C36 vsys 0 4.7e-05
 C30 buck_vin 0 1e-05

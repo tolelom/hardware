@@ -9000,7 +9000,7 @@
 	(property "Value" "1500u 35V" (at 579.12 44.45 0) (effects (font (size 1.27 1.27)) (justify left)))
 	(property "Footprint" "" (at 574.04 45.72 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
 	(property "Datasheet" "~" (at 574.04 45.72 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
-	(property "Description" "C7과 병렬, 합계 3000µF. 부하(VSYS 약 4.3W, 승강압 효율 85%로 입력 약 5.1W)에서 어댑터를 뽑으면 U6 문턱(편차 끝 7.2V)부터 승강압이 멈추는 4.4V까지 전해 -20%에서도 약 7.8ms. K1 릴리즈 최대 3ms + 여유 3ms를 넘긴다. 높이 25mm 이하 품번을 고르고 풋스위치 아래를 피해 놓는다" (at 574.04 45.72 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+	(property "Description" "C7과 병렬, 합계 3000µF. 부하(VSYS 약 3.7W, 승강압 효율 85%로 입력 약 4.4W)에서 어댑터를 뽑으면 U6 문턱(편차 끝 7.2V)부터 승강압이 멈추는 4.4V까지 전해 -20%에서도 약 9.0ms. K1 릴리즈 최대 3ms + 여유 3ms를 넘긴다. 높이 25mm 이하 품번을 고르고 풋스위치 아래를 피해 놓는다" (at 574.04 45.72 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
 	(pin "1" (uuid "b44af973-131f-5d04-a214-ee08443deb99"))
 	(pin "2" (uuid "b9535496-9c0d-5b87-ad39-c13dc29d6f37"))
 	(instances (project "effector" (path "/c226e4b8-2eaf-5a09-bbba-00ca7f19edf4" (reference "C37") (unit 1))))
