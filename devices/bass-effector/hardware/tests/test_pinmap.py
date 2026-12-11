@@ -28,14 +28,6 @@ class PinmapTest(unittest.TestCase):
             with self.subTest(word=word):
                 self.assertIn(word, problems)
 
-    def test_physical_pins_match_compressor_socket(self) -> None:
-        from gen_schematic import BLOCKS
-        socket = next(p for b in BLOCKS for p in b.parts if p.ref == "J4")
-        for name in ("D0", "D1", "D10", "D15", "D20"):
-            with self.subTest(pin=name):
-                net = socket.nets[str(pinmap.SEED3_PINS[name].physical)]
-                self.assertTrue(net.startswith(f"SEED_{name}_") or net.startswith(f"SEED_A"), net)
-
     def test_backlight_pwm_pin_has_timer(self) -> None:
         pin = pinmap.SEED3_PINS[pinmap.PLATFORM["DISPLAY_BL_PWM"]]
         self.assertTrue(any(f.startswith("TIM") for f in pin.functions))

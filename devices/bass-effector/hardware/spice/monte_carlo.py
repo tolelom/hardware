@@ -18,7 +18,7 @@ sys.path.insert(0, str(HERE.parent))
 
 import gen_spice  # noqa: E402
 import ngspice_run  # noqa: E402
-from gen_schematic import BLOCKS  # noqa: E402
+from circuit import BLOCKS  # noqa: E402
 
 FILM_OR_CERAMIC = 0.10
 # 동작 모델 온저항. 10mA 손실이 데이터시트 기본 인버터 값(통상 0.35V, 최대 0.55V)이 되는 범위.

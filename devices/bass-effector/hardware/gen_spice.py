@@ -1,4 +1,4 @@
-"""gen_schematic.py의 BLOCKS에서 블록별 SPICE 넷리스트를 만든다.
+"""circuit.py의 BLOCKS에서 블록별 SPICE 넷리스트를 만든다.
 
     python3 devices/bass-effector/hardware/gen_spice.py
 
@@ -12,7 +12,7 @@ import io
 import re
 from pathlib import Path
 
-from gen_schematic import BLOCKS, Block, Part
+from circuit import BLOCKS, Block, Part
 
 SKIPPED = {
     ("Connector", "Barrel_Jack"),
@@ -124,7 +124,7 @@ def blocks_hash(blocks: list[Block] | None = None) -> str:
 
 
 def block_letter(title: str) -> str:
-    match = re.match(r"(?:\[[^]]+\] )?([A-Z][0-9]?)\.", title)
+    match = re.match(r"([A-Z][0-9]?)\.", title)
     if not match:
         raise SpiceError(f"블록 제목에 문자가 없음: {title!r}")
     return match.group(1)
@@ -142,11 +142,11 @@ def emit(title: str, parts: list[Part], scales: dict[str, float] | None = None,
 
 
 def generate(out: Path = GENERATED, scales: dict[str, float] | None = None,
-             blocks: list[Block] | None = None, prefix: str = "block") -> list[Path]:
+             blocks: list[Block] | None = None) -> list[Path]:
     blocks = BLOCKS if blocks is None else blocks
     out.mkdir(parents=True, exist_ok=True)
     written = []
-    targets = [(f"{prefix}_{block_letter(b.title)}.cir", b.title, b.parts) for b in blocks]
+    targets = [(f"block_{block_letter(b.title)}.cir", b.title, b.parts) for b in blocks]
     for filename, title, parts in targets:
         path = out / filename
         with io.open(path, "w", encoding="utf-8", newline="\n") as stream:

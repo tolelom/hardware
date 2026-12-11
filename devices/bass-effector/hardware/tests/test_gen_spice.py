@@ -5,7 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import gen_spice  # noqa: E402
-from gen_schematic import BLOCKS, Part  # noqa: E402
+from circuit import BLOCKS, Part  # noqa: E402
 
 
 def part(ref: str, lib: str, name: str, value: str, nets: dict[str, str], unit: int = 1) -> Part:
@@ -106,7 +106,7 @@ class PartLinesTest(unittest.TestCase):
 class BlocksTest(unittest.TestCase):
     def test_every_blocks_part_maps(self) -> None:
         power = gen_spice.opamp_power(BLOCKS)
-        self.assertEqual(power, {"U1": ("vpos", "vneg")})
+        self.assertEqual(power, {"U1": ("vpos", "vneg"), "U3": ("vpos", "vneg")})
         for block in BLOCKS:
             for p in block.parts:
                 gen_spice.part_lines(p, power)

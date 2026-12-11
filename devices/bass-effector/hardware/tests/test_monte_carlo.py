@@ -10,7 +10,7 @@ sys.path.insert(0, str(HARDWARE / "spice"))
 
 import monte_carlo as mc  # noqa: E402
 import ngspice_run  # noqa: E402
-from gen_schematic import BLOCKS  # noqa: E402
+from circuit import BLOCKS  # noqa: E402
 
 
 class ToleranceTest(unittest.TestCase):

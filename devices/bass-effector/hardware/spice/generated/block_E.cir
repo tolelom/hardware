@@ -1,6 +1,6 @@
 * 자동 생성: gen_spice.py. 손으로 고치지 않는다.
 * E. 출력단 (설계서 4.2절)
-* BLOCKS 240c552c7624c054
+* BLOCKS 3696e38f75953e2e
 C3 seed_audio_out1 out_in 1e-06
 R6 out_in 0 100000
 XU1B out_in fb u1b_out vpos vneg opamp_model
