@@ -12,7 +12,7 @@
 | # | 도구 | 답하는 질문 |
 |---|---|---|
 | 1 | 잡음 예산 | 입력 경로와 출력 경로 중 어느 쪽이 T7 바닥을 정하는가. 부품별 기여는 얼마인가 |
-| 2 | BLOCKS에서 SPICE 생성, 몬테카를로 | 시뮬레이션이 회로 기준 파일과 같은 값을 쓰는가. 공차와 어댑터 전압 범위에서 레일·패드·출력 스윙 여유가 남는가 |
+| 2 | BLOCKS에서 SPICE 생성, 몬테카를로 | 시뮬레이션이 회로 기준 파일과 같은 값을 쓰는가. 공차와 VSYS 범위에서 레일·패드·출력 스윙 여유가 남는가 |
 | 3 | 기구 검사 | 패널 부품이 서로, 가장자리와, 케이스 안에서 간섭하지 않는가. 타공 도면과 기판 가용 영역은 무엇인가 |
 
 범위에 포함:
@@ -53,7 +53,7 @@ devices/bass-effector/hardware/
   gen_spice.py              BLOCKS -> spice/generated/block_<문자>.cir
   tests/                    unittest. python3 -m unittest discover devices/bass-effector/hardware/tests
   spice/
-    models.inc              다이오드·BJT·MOSFET·스위치 모델 카드 (기존 .cir에서 모음)
+    models.inc              다이오드·BJT·스위치 모델 카드 (기존 .cir에서 모음)
     opamp_rr.inc            기존
     opamp_rr_noise.inc      잡음원을 더한 op-amp 부분회로
     lt1054_behavioral.inc   기존 doubler.cir의 스위치 더블러를 부분회로로
@@ -86,10 +86,9 @@ devices/bass-effector/hardware/
 |---|---|---|
 | Device R | `R` | 1, 2 |
 | Device C, C_Polarized | `C`. 값은 첫 토큰("1000u 25V" -> 1000u) | 1, 2 |
-| Device D, D_Schottky, D_Zener | `D` + models.inc 모델(1N4148, 1N5819, DZ12, DZ15) | KiCad 1=캐소드, 2=애노드. SPICE는 애노드 먼저 |
+| Device D, D_Schottky | `D` + models.inc 모델(1N4148, 1N5819) | KiCad 1=캐소드, 2=애노드. SPICE는 애노드 먼저 |
 | Device LED | `D` + 적색 LED 모델 | 위와 같다 |
-| Transistor_BJT 2N3904, 2N3906 | `Q` | BLOCKS 1=E, 2=B, 3=C. SPICE는 C B E |
-| Transistor_FET IRF9540N | 부분회로: LEVEL 1 PMOS + 바디 다이오드(기존 protection.cir 모델) | 1=G, 2=D, 3=S |
+| Transistor_BJT 2N3904 | `Q` | BLOCKS 1=E, 2=B, 3=C. SPICE는 C B E |
 | Amplifier_Operational TL072(값 OPA2992) | 유닛 1·2를 각각 `opamp_rr` 또는 `opamp_rr_noise` 인스턴스로, 유닛 3은 전원 핀 | 유닛 1: 3=+, 2=-, 1=출력. 유닛 2: 5=+, 6=-, 7=출력. 8=V+, 4=V- |
 | Regulator_SwitchedCapacitor LT1054 | `lt1054_behavioral` 부분회로 | 8=VIN, 2=CAP+, 3·5=GND |
 | Relay_DPDT TQ2-9V | 이상 스위치 2극. 상태는 테스트벤치 파라미터 `k1_on`(0 또는 1). 코일은 579Ω 저항 | 11·21 공통, 12·22 NC, 14·24 NO, A1·A2 코일 |
@@ -104,9 +103,8 @@ devices/bass-effector/hardware/
 
 | 파일 | include할 블록 | 이전 확인 |
 |---|---|---|
-| protection.cir | A | 회로 설계 12절 보호 3행과 같은 값 |
 | doubler.cir | B | 레일 평균, 리플, 기동 시간 |
-| output_stage.cir | E | 레일 16.9V·16.1V 스윙 |
+| output_stage.cir | E | 레일 19.4V·18.5V 스윙 |
 | boot.cir | B, E | OUT_C -60dBu 도달 시각 |
 | dc_polarity.cir | B, D, E | 극성 C 전위 |
 | cable_ti.cir | E (op-amp만 TI 모델로 바꾸는 옵션) | 계단 응답 과도 |
@@ -123,7 +121,7 @@ devices/bass-effector/hardware/
 | 저항 | 균일 ±1% (MFR-25). 3.3Ω만 ±5% (CFR-25) |
 | 필름·세라믹 커패시터 | 균일 ±10% (C0G C23만 ±5%) |
 | 전해 커패시터 | 균일 ±20% |
-| 어댑터 전압 | 균일 8.7~9.6V |
+| VSYS | 균일 10.29~10.71V(설계값 10.5V ±2%) |
 | 쇼트키 순방향 전압 | 모델 IS를 순방향 강하 0.25~0.45V(1mA 부근)가 되게 균일 |
 | LT1054 손실 | 동작 모델 온저항 균일 7.9~12.7Ω. 10mA 손실이 데이터시트 값 0.35~0.55V가 되는 범위다. 데이터시트 값은 인버터 구성에서 쟀고 다른 구성은 손실이 더 클 수 있다고 적혀 있어, 기존 모델 25Ω(10mA 손실 약 1.05V) 고정을 보수 시나리오(`--conservative`)로 함께 돌린다 |
 
@@ -250,7 +248,7 @@ USB, 좌우 면 IN·OUT 잭. 좌표 값은 첫 실행의 검사 결과를 보고
 
 ## 7. 한계
 
-- op-amp, LT1054, MOSFET은 동작 모델이라 절대값은 실제 부품과 다를 수 있다. 판정은 2단계 측정(T1, T6, T7)이 한다
+- op-amp, LT1054는 동작 모델이라 절대값은 실제 부품과 다를 수 있다. 판정은 2단계 측정(T1, T6, T7)이 한다
 - Seed3 모듈의 실제 단일 입출력 다이내믹 레인지는 공개되지 않았다. 예산표는 4.3절 두 행으로 범위만 낸다
 - 차지 펌프 리플이 신호에 섞이는 경로(배선·접지 결합)는 회로도에 없어 해석하지 않는다
 - 기구 검사는 원통 몸체를 상자로 잡아 간섭을 과하게 본다. 전선 굽힘과 손이 들어갈 공간은 보지 않는다
