@@ -19,25 +19,15 @@ def parallel(a: float, b: float) -> float:
     return a * b / (a + b)
 
 
-def feedback_shelf(frequency_hz: float) -> complex:
-    """출력단 비반전. R7 47k, R8 10k, C4 10uF. 게인 = 1 + (R7/R8) * jwt/(1+jwt), 5.7로 정규화."""
-    tau = 10e3 * 10e-6
-    z = 1j * 2 * math.pi * frequency_hz * tau
-    return (1 + 4.7 * z / (1 + z)) / 5.7
-
-
 CODEC_INPUT_OHM = 5000.0
-PAD_LOAD_OHM = 3300 + parallel(820, CODEC_INPUT_OHM)
-PAD_OUTPUT_OHM = parallel(3300, parallel(820, CODEC_INPUT_OHM))
+PAD_OUTPUT_OHM = parallel(3900, parallel(820, CODEC_INPUT_OHM))
 
 STAGES = {
     "C1 R2+R3": lambda f: high_pass(f, 1 / (2 * math.pi * 1.81e6 * 100e-9)),
-    "C2 패드": lambda f: high_pass(f, 1 / (2 * math.pi * PAD_LOAD_OHM * 47e-6)),
     "C23 종단": lambda f: low_pass(f, 1 / (2 * math.pi * PAD_OUTPUT_OHM * 4.7e-9)),
     "DSP DC 5Hz": lambda f: high_pass(f, 5.0),
     "C3 R6": lambda f: high_pass(f, 1 / (2 * math.pi * 100e3 * 1e-6)),
-    "C4 셸프": feedback_shelf,
-    "C5 부하": lambda f: high_pass(f, 1 / (2 * math.pi * parallel(100e3, 10e3) * 10e-6)),
+    "C5 부하": lambda f: high_pass(f, 1 / (2 * math.pi * parallel(10e3, 10e3) * 10e-6)),
 }
 
 
