@@ -1,6 +1,6 @@
 * 자동 생성: gen_spice.py. 손으로 고치지 않는다.
 * [메인] A. 전원 입력, 보호, 내부 전압 (설계서 3.5절, TPS2660 SLVSDG2G, TPS552872 SLVSHG1)
-* BLOCKS cae629fa940fe88e
+* BLOCKS 2a881a12387151a4
 RFB1 vin_jack vin_raw 0.05
 C46 vin_raw 0 1e-07
 R13 vin_raw efuse_uv 820000

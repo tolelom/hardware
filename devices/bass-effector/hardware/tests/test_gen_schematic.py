@@ -259,6 +259,12 @@ class RelayDriveTest(unittest.TestCase):
         collector = vsys(high=True) + FLYBACK_ZENER_MAX + DIODE_DROP
         self.assertLess(collector, Q4_VCE_MAX)
 
+    def test_flyback_zener_faces_flyback_diode(self) -> None:
+        # 제너는 플라이백 다이오드와 애노드끼리 마주 보고 캐소드가 Q4 컬렉터에 있어, 끌 때 역방향 15V로 코일 전압을 받는다.
+        # 깨지면: 제너가 순방향으로만 도통해 K1이 다이오드만 둘 때처럼 늦게 풀리고, 어댑터를 뽑을 때 앰프로 팝이 나간다
+        self.assertEqual(part("D17").nets["2"], part("D4").nets["2"])
+        self.assertEqual(part("D17").nets["1"], part("Q4").nets["3"])
+
 
 class PowerFailSupervisorTest(unittest.TestCase):
     def test_supervisor_rearms_inside_operating_range(self) -> None:
