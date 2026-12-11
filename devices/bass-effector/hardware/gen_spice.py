@@ -31,8 +31,8 @@ SKIPPED = {
     ("Switch", "SW_Push"),
     ("power", "PWR_FLAG"),
 }
-DIODE_MODELS = {"1N4148": "D1N4148", "1N5819": "D1N5819", "1N4742A": "DZ12", "1N4744A": "DZ15"}
-BJT_MODELS = {"2N3904": "Q2N3904", "2N3906": "Q2N3906"}
+DIODE_MODELS = {"1N4148": "D1N4148", "1N5819": "D1N5819"}
+BJT_MODELS = {"2N3904": "Q2N3904"}
 SUFFIXES = {"": 1.0, "R": 1.0, "k": 1e3, "K": 1e3, "M": 1e6, "m": 1e-3, "u": 1e-6, "n": 1e-9, "p": 1e-12}
 RELAY_COIL_OHM = 579.0
 CONTACT_CLOSED_OHM = 0.05
@@ -88,15 +88,13 @@ def part_lines(part: Part, power: dict[str, tuple[str, str]], scale: float = 1.0
         return [f"L{ref} {nets['1']} {nets['2']} {fmt(parse_value(part.value) * scale)}"]
     if kind == ("Device", "FerriteBead"):
         return [f"R{ref} {nets['1']} {nets['2']} {fmt(FERRITE_DC_OHM)}"]
-    if part.lib == "Device" and part.name in ("D", "D_Schottky", "D_Zener", "LED"):
+    if part.lib == "Device" and part.name in ("D", "D_Schottky", "LED"):
         model = "DLEDR" if part.name == "LED" else DIODE_MODELS.get(part.value.split()[0])
         if model is None:
             raise SpiceError(f"다이오드 모델 없음: {ref} {part.value}")
         return [f"{ref} {nets['2']} {nets['1']} {model}"]
     if part.lib == "Transistor_BJT" and part.name in BJT_MODELS:
         return [f"{ref} {nets['3']} {nets['2']} {nets['1']} {BJT_MODELS[part.name]}"]
-    if kind == ("Transistor_FET", "IRF9540N"):
-        return [f"X{ref} {nets['2']} {nets['1']} {nets['3']} IRF9540N"]
     if kind == ("Amplifier_Operational", "TL072"):
         if part.unit == 3:
             return []

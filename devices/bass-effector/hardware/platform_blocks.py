@@ -111,7 +111,7 @@ def _stereo_block() -> Block:
         Part("U3", "Amplifier_Operational", "TL072", "OPA2992", {"5": "VBIAS", "6": "U3B_OUT", "7": "U3B_OUT"},
              unit=2, note=dnp + "안 쓰는 반쪽. 버퍼로 VBIAS에 묶는다"),
         Part("U3", "Amplifier_Operational", "TL072", "OPA2992", {"8": "VRAIL", "4": "GND"}, unit=3, note=dnp + "전원"),
-        Part("R72", "Device", "R", "47k", {"1": "U3A_OUT", "2": "OUT2_FB"}, note=dnp + "R7과 같음"),
+        Part("R72", "Device", "R", "56k", {"1": "U3A_OUT", "2": "OUT2_FB"}, note=dnp + "R7과 같음"),
         Part("R73", "Device", "R", "10k", {"1": "OUT2_FB", "2": "OUT2_FB_C"}, note=dnp + "R8과 같음"),
         Part("C71", "Device", "C_Polarized", "10u 50V", {"1": "OUT2_FB_C", "2": "GND"}, note=dnp + "C4와 같음"),
         Part("R70", "Device", "R", "100R", {"1": "U3A_OUT", "2": "OUT2_R"}, note=dnp + "R9와 같음"),
@@ -256,7 +256,7 @@ def _holdup_block() -> Block:
     return Block("[메인] A2. 전원 차단 유지 보강 (설계서 5.4절)", [
         Part("C37", "Device", "C_Polarized", "1500u 35V", {"1": "VIN_PROT", "2": "GND"},
                  note="C7과 병렬, 합계 3000µF. 플랫폼 부하(VSYS 약 4.3W, 승강압 효율 85%로 입력 약 5.1W)에서 8V 어댑터를 뽑으면 "
-                      "VMON이 7V를 지난 뒤 승강압이 멈추는 4.4V까지 약 8.7ms. 감지 1ms + 평균 2ms + K1 릴리즈 2ms + 여유 3ms = 8ms를 넘긴다. "
+                      "VMON이 7V를 지난 뒤 승강압이 멈추는 4.4V까지 약 8.8ms. 감지 1ms + 평균 2ms + K1 릴리즈 2ms + 여유 3ms = 8ms를 넘긴다. "
                       "높이 25mm 이하 품번을 고르고 풋스위치 아래를 피해 놓는다"),
     ])
 

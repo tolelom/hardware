@@ -39,24 +39,18 @@ class PartLinesTest(unittest.TestCase):
         self.assertEqual(self.lines(r, 1.01), ["R7 u1b_out fb 47470"])
 
     def test_capacitor_first_token(self) -> None:
-        c = part("C7", "Device", "C_Polarized", "1000u 25V", {"1": "V9", "2": "GND"})
-        self.assertEqual(self.lines(c), ["C7 v9 0 0.001"])
+        c = part("C7", "Device", "C_Polarized", "1500u 35V", {"1": "VIN_PROT", "2": "GND"})
+        self.assertEqual(self.lines(c), ["C7 vin_prot 0 0.0015"])
 
     def test_diode_anode_first(self) -> None:
-        d = part("D1", "Device", "D_Schottky", "1N5819", {"1": "PUMPX", "2": "V9"})
-        self.assertEqual(self.lines(d), ["D1 v9 pumpx D1N5819"])
-        z = part("D3", "Device", "D_Zener", "1N4742A 12V", {"1": "ZK", "2": "GND"})
-        self.assertEqual(self.lines(z), ["D3 0 zk DZ12"])
+        d = part("D1", "Device", "D_Schottky", "1N5819", {"1": "PUMPX", "2": "VSYS"})
+        self.assertEqual(self.lines(d), ["D1 vsys pumpx D1N5819"])
         led = part("D5", "Device", "LED", "3mm 미터 1", {"1": "GND", "2": "LED1_A"})
         self.assertEqual(self.lines(led), ["D5 led1_a 0 DLEDR"])
 
     def test_bjt_collector_base_emitter(self) -> None:
-        q = part("Q3", "Transistor_BJT", "2N3906", "2N3906", {"1": "VS", "2": "OV_B", "3": "VG"})
-        self.assertEqual(self.lines(q), ["Q3 vg ov_b vs Q2N3906"])
-
-    def test_mosfet_subcircuit(self) -> None:
-        m = part("Q1", "Transistor_FET", "IRF9540N", "IRF9540N", {"1": "VG", "2": "VIN_RAW", "3": "VS"})
-        self.assertEqual(self.lines(m), ["XQ1 vin_raw vg vs IRF9540N"])
+        q = part("Q4", "Transistor_BJT", "2N3904", "2N3904", {"1": "GND", "2": "K1_B", "3": "K1_C"})
+        self.assertEqual(self.lines(q), ["Q4 k1_c k1_b 0 Q2N3904"])
 
     def test_opamp_units(self) -> None:
         a = part("U1", "Amplifier_Operational", "TL072", "OPA2992", {"3": "IN_C", "2": "BUF_OUT", "1": "BUF_OUT"}, 1)

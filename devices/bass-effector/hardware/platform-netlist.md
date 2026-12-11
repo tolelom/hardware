@@ -115,14 +115,14 @@ gen_schematic.py가 만든다. 손으로 고치지 않는다. 값의 근거는
 | U3A | OPA2992 | 3=OUT2_IN, 2=OUT2_FB, 1=U3A_OUT | DNP(자리만). U1B와 같음 |
 | U3B | OPA2992 | 5=VBIAS, 6=U3B_OUT, 7=U3B_OUT | DNP(자리만). 안 쓰는 반쪽. 버퍼로 VBIAS에 묶는다 |
 | U3 전원 | OPA2992 | 8=VRAIL, 4=GND | DNP(자리만). 전원 |
-| R72 | 47k | 1=U3A_OUT, 2=OUT2_FB | DNP(자리만). R7과 같음 |
+| R72 | 56k | 1=U3A_OUT, 2=OUT2_FB | DNP(자리만). R7과 같음 |
 | R73 | 10k | 1=OUT2_FB, 2=OUT2_FB_C | DNP(자리만). R8과 같음 |
 | C71 | 10u 50V | 1=OUT2_FB_C, 2=GND | DNP(자리만). C4와 같음 |
 | R70 | 100R | 1=U3A_OUT, 2=OUT2_R | DNP(자리만). R9와 같음 |
 | C72 | 10u 50V | 1=OUT2_R, 2=OUT2_TIP | DNP(자리만). C5와 같음. 바이패스 때도 링은 K1을 거치지 않는다 |
 | R74 | 100k | 1=OUT2_TIP, 2=GND | DNP(자리만). R10과 같음 |
 | J20 | 2x10 2.54mm | 1=VSYS, 2=GND, 3=3V3_AUX, 4=GND, 5=SEED_D8_SPI1_SCK, 6=SEED_D10_SPI1_MOSI, 7=SEED_D7_SPI1_NSS, 8=SEED_D17_DISPLAY_DC, 9=SEED_D18_DISPLAY_RST, 10=SEED_D16_DISPLAY_BL_PWM, 11=SEED_D11_I2C1_SCL, 12=SEED_D12_I2C1_SDA, 13=SEED_D19_MCP_INT_A, 14=SEED_D21_MCP_INT_B, 15=SEED_D22_FS1, 16=SEED_D23_FS2, 17=SEED_D24_FS3, 18=SEED_D25_LED1, 19=SEED_D26_LED2, 20=SEED_D27_LED3 | 조작부 J21과 1:1. 접지는 이 헤더 한 곳에서만 잇는다 |
-| C37 | 1500u 35V | 1=VIN_PROT, 2=GND | C7과 병렬, 합계 3000µF. 플랫폼 부하(VSYS 약 4.3W, 승강압 효율 85%로 입력 약 5.1W)에서 8V 어댑터를 뽑으면 VMON이 7V를 지난 뒤 승강압이 멈추는 4.4V까지 약 8.7ms. 감지 1ms + 평균 2ms + K1 릴리즈 2ms + 여유 3ms = 8ms를 넘긴다. 높이 25mm 이하 품번을 고르고 풋스위치 아래를 피해 놓는다 |
+| C37 | 1500u 35V | 1=VIN_PROT, 2=GND | C7과 병렬, 합계 3000µF. 플랫폼 부하(VSYS 약 4.3W, 승강압 효율 85%로 입력 약 5.1W)에서 8V 어댑터를 뽑으면 VMON이 7V를 지난 뒤 승강압이 멈추는 4.4V까지 약 8.8ms. 감지 1ms + 평균 2ms + K1 릴리즈 2ms + 여유 3ms = 8ms를 넘긴다. 높이 25mm 이하 품번을 고르고 풋스위치 아래를 피해 놓는다 |
 | PF1 | PWR_FLAG | 1=VIN_RAW |  |
 | PF3 | PWR_FLAG | 1=VRAIL |  |
 | PF4 | PWR_FLAG | 1=SEED_3V3A |  |
