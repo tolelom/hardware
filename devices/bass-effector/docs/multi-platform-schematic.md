@@ -7,8 +7,8 @@
 
 설계서 4절·5.2절의 블록을 부품 값과 결선으로 푼다. 지정자와 결선의 기준은 `devices/bass-effector/hardware/platform_blocks.py`의
 `PLATFORM_BLOCKS`이고, 이 문서는 값의 근거를 적는다. 둘이 어긋나면 생성기를 고치고 이 문서를 맞춘다.
-블록 제목 앞의 `[메인]`·`[조작부]`가 부품이 놓이는 기판이다. 생성기 `check()` 결과(2026-10-28): 부품 192개, 넷 127개,
-핀 접속 548개, 검사 통과.
+블록 제목 앞의 `[메인]`·`[조작부]`가 부품이 놓이는 기판이다. 생성기 `check()` 결과(2026-12-11): 부품 219개, 넷 142개,
+핀 접속 630개, 검사 통과.
 
 ---
 
@@ -19,7 +19,7 @@
 - Seed3 핀 넷 이름을 `pinmap.net` 규칙으로 바꿨다. `SEED_D0_K1DRV` → `SEED_D0_K1_DRIVE`, `SEED_A5_VMON` → `SEED_D20_VMON_ADC`.
   물리 핀은 같다.
 - 출력 잭 J2를 TS에서 TRS로 바꿔 블록 P로 옮겼다(4절).
-- 블록 A2로 C37 1500µF 35V를 VIN_PROT와 GND 사이에 더했다. C7과 합쳐 3000µF. 플랫폼 부하에서 전원 차단 뒤 K1을 놓을 시간을 확보한다(설계서 5.4절). 높이 25mm 이하 품번, 풋스위치 아래를 피해 배치. 테스트 `test_bulk_holds_vsys_long_enough_to_release_k1`이 이 조건을 지키고, `test_efuse_limit_covers_inrush_and_converter_start`가 벌크 충전과 승강압 기동 전류가 eFuse 전류 제한 아래인지 본다.
+- 블록 A2로 C37 1500µF 35V를 VIN_PROT와 GND 사이에 더했다. C7과 합쳐 3000µF. 플랫폼 부하에서 전원 차단 뒤 K1을 놓을 시간을 확보한다(설계서 5.4절). 높이 25mm 이하 품번, 풋스위치 아래를 피해 배치. 테스트 `test_bulk_holds_vsys_long_enough_to_release_k1`이 이 조건을 지키고, `test_efuse_limit_covers_inrush_and_converter_load`가 벌크 충전 전류와 부하 전류가 각각 eFuse 전류 제한 아래인지 본다.
 
 ## 2. Seed3 소켓 H2 (메인)
 
@@ -52,8 +52,8 @@ J4 핀은 Seed3 데이터시트 v2.1.0 표 2의 물리 번호이고 배정은 �
 ## 4. 출력 잭과 스테레오 자리 P (메인)
 
 J2는 6.35mm TRS다. 팁 OUT_TIP(K1 경유, 1호와 같다), 링 OUT2_TIP, 슬리브 GND. 링 쪽 출력단은 블록 E와 같은 값
-(C70 1µ, R71 100k, U3A ×6.6, R72 56k, R73 10k, C71 10µ, R70 100Ω, C72 10µ, R74 100k)이고 모두 DNP(자리만)다.
-U3B는 버퍼로 VBIAS에 묶는다. 링은 K1을 거치지 않아 바이패스 때도 OUT2 출력단에 붙어 있다. 모노 TS 플러그는 링을 GND에
+(C70 1µ, R71 100k, U3A ×6.6, R72 56k, R73 10k, R70 100Ω, C72 10µ 무극성, R74 10k)이고 모두 DNP(자리만)다.
+U3B는 버퍼로 GND에 묶는다. 링은 K1을 거치지 않아 바이패스 때도 OUT2 출력단에 붙어 있다. 모노 TS 플러그는 링을 GND에
 붙이므로 부품을 얹을 때는 R70이 단락 전류를 막는다.
 
 ## 5. 기판 연결 Q (메인 J20, 조작부 J21)
@@ -118,7 +118,7 @@ C60 10µF, C61 100nF는 모듈 전원.
 
 ## 9. ERC
 
-M4 KiCad 10.0.7 `kicad-cli sch erc --severity-all`(2026-10-29): `platform.kicad_sch`와 `bass-compressor.kicad_sch` 모두
+KiCad 9.0.9 `kicad-cli sch erc --severity-all`(2026-12-11): `platform.kicad_sch`와 `bass-compressor.kicad_sch` 모두
 오류 0건, 경고 0건. 회로도와 같은 폴더에 KiCad 9.0.7 심볼 파일을 가리키는 `sym-lib-table`을 두고 돌렸다. 없으면 심볼마다
 "라이브러리가 설정에 없음" 경고가 나온다. 처음 돌렸을 때 강압기 입력 페라이트 FB3 뒤 `BUCK_VIN`에 PWR_FLAG가 없어 U10 VIN이
 구동되지 않는다는 오류가 나와 PF8을 더했다. 같은 누락은 테스트 `test_every_power_input_net_is_driven`이 막는다.

@@ -56,7 +56,7 @@ devices/bass-effector/hardware/
     models.inc              다이오드·BJT·스위치 모델 카드 (기존 .cir에서 모음)
     opamp_rr.inc            기존
     opamp_rr_noise.inc      잡음원을 더한 op-amp 부분회로
-    lt1054_behavioral.inc   기존 doubler.cir의 스위치 더블러를 부분회로로
+    lt1054_behavioral.inc   LT1054 기본 인버터 동작 모델(부분회로)
     generated/              gen_spice.py 출력. 손으로 고치지 않는다. 커밋한다
     *.cir                   테스트벤치. 소스·해석·meas만 두고 부품은 generated/를 include
     noise_budget.py         도구 1
@@ -86,15 +86,15 @@ devices/bass-effector/hardware/
 |---|---|---|
 | Device R | `R` | 1, 2 |
 | Device C, C_Polarized | `C`. 값은 첫 토큰("1000u 25V" -> 1000u) | 1, 2 |
-| Device D, D_Schottky | `D` + models.inc 모델(1N4148, 1N5819) | KiCad 1=캐소드, 2=애노드. SPICE는 애노드 먼저 |
+| Device D, D_Schottky, D_Zener | `D` + models.inc 모델(1N4148, 1N5819, 1N4744A) | KiCad 1=캐소드, 2=애노드. SPICE는 애노드 먼저 |
 | Device LED | `D` + 적색 LED 모델 | 위와 같다 |
 | Transistor_BJT 2N3904 | `Q` | BLOCKS 1=E, 2=B, 3=C. SPICE는 C B E |
 | Amplifier_Operational TL072(값 OPA2992) | 유닛 1·2를 각각 `opamp_rr` 또는 `opamp_rr_noise` 인스턴스로, 유닛 3은 전원 핀 | 유닛 1: 3=+, 2=-, 1=출력. 유닛 2: 5=+, 6=-, 7=출력. 8=V+, 4=V- |
-| Regulator_SwitchedCapacitor LT1054 | `lt1054_behavioral` 부분회로 | 8=VIN, 2=CAP+, 3·5=GND |
+| Regulator_SwitchedCapacitor LT1054 | `lt1054_inverter` 부분회로 | 8=VIN, 2=CAP+, 4=CAP-, 5=VOUT, 3=GND |
 | Relay_DPDT TQ2-9V | 이상 스위치 2극. 상태는 테스트벤치 파라미터 `k1_on`(0 또는 1). 코일은 579Ω 저항 | 11·21 공통, 12·22 NC, 14·24 NO, A1·A2 코일 |
 | R_Potentiometer | 저항 2개. 와이퍼 위치 파라미터 `pos_<지정자>`(0~1, 기본 0.5) | 1, 2=와이퍼, 3 |
 | Conn_01x40 (Seed3) | 생성하지 않는다. 테스트벤치가 모듈 스텁(코덱 입력 5kΩ 부하, 출력 DC 1.65V 소스, VIN 부하)을 넷에 붙인다 | |
-| AudioJack2, Barrel_Jack, SW_Push, PWR_FLAG | 생성하지 않는다. 테스트벤치가 구동 | |
+| AudioJack2, Barrel_Jack, SW_Push, PWR_FLAG, D_TVS, TPS26600PWP, TPS552872, TLV6700 | 생성하지 않는다. 테스트벤치가 구동 | |
 
 매핑에 없는 심볼이 BLOCKS에 나오면 생성기는 실패한다. 값 문자열은 R(Ω), k, M, u, n, p 접미사를 파싱하고,
 파싱하지 못하면 실패한다.
@@ -103,10 +103,9 @@ devices/bass-effector/hardware/
 
 | 파일 | include할 블록 | 이전 확인 |
 |---|---|---|
-| doubler.cir | B | 레일 평균, 리플, 기동 시간 |
-| output_stage.cir | E | 레일 19.4V·18.5V 스윙 |
-| boot.cir | B, E | OUT_C -60dBu 도달 시각 |
-| dc_polarity.cir | B, D, E | 극성 C 전위 |
+| rails.cir | B | ± 레일 평균, 리플, 기동 시간, 기동 중 LT1054 VOUT 최댓값, 극성 C 전위 |
+| output_stage.cir | E | 레일 +10.44V / -10.01V와 최악 +10.26V / -9.67V에서 스윙 |
+| boot.cir | E | OUT_C -60dBu 도달 시각 |
 | cable_ti.cir | E (op-amp만 TI 모델로 바꾸는 옵션) | 계단 응답 과도 |
 
 이전한 테스트벤치의 meas 값이 12절 표와 다르면 원인(손으로 적은 사본과 BLOCKS의 차이, 또는 이전 오류)을
@@ -119,11 +118,10 @@ devices/bass-effector/hardware/
 | 변수 | 분포 |
 |---|---|
 | 저항 | 균일 ±1% (MFR-25). 3.3Ω만 ±5% (CFR-25) |
-| 필름·세라믹 커패시터 | 균일 ±10% (C0G C23만 ±5%) |
-| 전해 커패시터 | 균일 ±20% |
+| 필름·세라믹 커패시터 | 균일 ±10% (C23·C24만 ±5%) |
+| 전해 커패시터 | 균일 ±20% (무극성 C5 포함) |
 | VSYS | 균일 10.29~10.71V(설계값 10.5V ±2%) |
-| 쇼트키 순방향 전압 | 모델 IS를 순방향 강하 0.25~0.45V(1mA 부근)가 되게 균일 |
-| LT1054 손실 | 동작 모델 온저항 균일 7.9~12.7Ω. 10mA 손실이 데이터시트 값 0.35~0.55V가 되는 범위다. 데이터시트 값은 인버터 구성에서 쟀고 다른 구성은 손실이 더 클 수 있다고 적혀 있어, 기존 모델 25Ω(10mA 손실 약 1.05V) 고정을 보수 시나리오(`--conservative`)로 함께 돌린다 |
+| LT1054 손실 | 동작 모델 온저항 균일 9.0~13.5Ω. 10mA 손실이 데이터시트 기본 인버터 값 0.35~0.55V가 되는 범위다. 20Ω 고정(10mA 손실 약 0.8V, 데이터시트 최대의 약 1.5배)을 보수 시나리오(`--conservative`)로 함께 돌린다 |
 
 허용차 값은 부품표(1단계 계획 Task 1)의 품번 사양을 따른다. 사양과 다르면 사양 쪽으로 고친다.
 
@@ -131,10 +129,9 @@ devices/bass-effector/hardware/
 
 | 값 | 판정 기준 | 근거 |
 |---|---|---|
-| 아날로그 레일 최솟값 | 16.1V 이상 | 설계서 4.2절 |
-| 패드 비율 | -15 ±1.5dB 안 | 설계서 T5 |
-| 출력단 클립 직전 스윙 | +16.5dBu 이상 | 설계서 T6 |
-| Vbias / 레일 | 0.5 ±2% | 대칭 스윙 |
+| ± 레일 중 작은 쪽 | 9.25V 이상 | 설계서 4.2절 |
+| 패드 비율 | -16.3 ±1.5dB 안 | 설계서 T5 |
+| 출력단 0dBFS 스윙 | +18.0dBu 이상 | 설계서 T6 |
 
 N 기본값은 200이다. 출력은 각 값의 최솟값, 1·50·99 백분위, 판정 미달 개수다.
 
