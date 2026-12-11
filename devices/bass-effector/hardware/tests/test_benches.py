@@ -27,12 +27,12 @@ class BenchTest(unittest.TestCase):
 
     def test_output_stage(self) -> None:
         r = ngspice_run.run(SPICE / "output_stage.cir", ["out_pp", "out_pp_low"])
-        self.assertAlmostEqual(r["out_pp"], 18.29, delta=0.1)
-        self.assertAlmostEqual(r["out_pp_low"], 18.28, delta=0.1)
+        self.assertAlmostEqual(r["out_pp"], 17.98, delta=0.1)
+        self.assertAlmostEqual(r["out_pp_low"], 17.98, delta=0.1)
 
     def test_boot(self) -> None:
         r = ngspice_run.run(SPICE / "boot.cir", ["outc_max", "t_60dbu"])
-        self.assertAlmostEqual(r["outc_max"], 3.89, delta=0.2)
+        self.assertAlmostEqual(r["outc_max"], 3.83, delta=0.2)
         self.assertLess(r["t_60dbu"], 1.5)
 
     def test_input_rf_filter(self) -> None:

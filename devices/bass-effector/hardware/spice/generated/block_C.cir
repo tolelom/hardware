@@ -1,6 +1,6 @@
 * 자동 생성: gen_spice.py. 손으로 고치지 않는다.
 * C. Seed3 VIN 필터와 전원 감시 (설계서 3.5절, 4.1절)
-* BLOCKS 1e024afc2539c103
+* BLOCKS 240c552c7624c054
 R32 vsys seed_vin 3.3
 C11 seed_vin 0 0.0001
 C12 seed_vin 0 1e-07

@@ -111,7 +111,7 @@ def _stereo_block() -> Block:
         Part("U3", "Amplifier_Operational", "TL072", "OPA2992", {"5": "GND", "6": "U3B_OUT", "7": "U3B_OUT"},
              unit=2, note=dnp + "안 쓰는 반쪽. 버퍼로 GND에 묶는다"),
         Part("U3", "Amplifier_Operational", "TL072", "OPA2992", {"8": "VPOS", "4": "VNEG"}, unit=3, note=dnp + "전원 ±10V"),
-        Part("R72", "Device", "R", "56k", {"1": "U3A_OUT", "2": "OUT2_FB"}, note=dnp + "R7과 같음"),
+        Part("R72", "Device", "R", "54.9k", {"1": "U3A_OUT", "2": "OUT2_FB"}, note=dnp + "R7과 같음"),
         Part("R73", "Device", "R", "10k", {"1": "OUT2_FB", "2": "GND"}, note=dnp + "R8과 같음"),
         Part("R70", "Device", "R", "100R", {"1": "U3A_OUT", "2": "OUT2_R"}, note=dnp + "R9와 같음"),
         Part("C72", "Device", "C", "10u 50V 무극성", {"1": "OUT2_R", "2": "OUT2_TIP"}, note=dnp + "C5와 같음. 바이패스 때도 링은 K1을 거치지 않는다"),

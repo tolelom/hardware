@@ -1,6 +1,6 @@
 * 자동 생성: gen_spice.py. 손으로 고치지 않는다.
 * [메인] B. 아날로그 ±전원: VSYS 필터와 LT1054 인버터 (설계서 4.2절, LT1054 SLVS033G 기본 인버터, 그림 30)
-* BLOCKS 2a881a12387151a4
+* BLOCKS 7662c8469b9e1447
 R16 vsys vpos 10
 C10 vpos 0 0.0001
 C17 vpos 0 1e-07

@@ -71,10 +71,10 @@ gen_schematic.py가 만든다. 손으로 고치지 않는다. 값의 근거는
 | C23 | 4.7n | 1=SEED_AUDIO_IN1, 2=GND | 종단. 600Ω과 56kHz |
 | C3 | 1u 필름 | 1=SEED_AUDIO_OUT1, 2=OUT_IN | R6와 1.6Hz |
 | R6 | 100k | 1=OUT_IN, 2=GND | 출력단 + 입력 바이어스. 모듈 출력 DC 1.65V는 C3가 막는다 |
-| U1B | OPA2992 | 5=OUT_IN, 6=FB, 7=U1B_OUT | B: 비반전 +16.4dB |
+| U1B | OPA2992 | 5=OUT_IN, 6=FB, 7=U1B_OUT | B: 비반전 +16.2dB |
 | U1 전원 | OPA2992 | 8=VPOS, 4=VNEG | 전원 ±10V |
-| R7 | 56k | 1=U1B_OUT, 2=FB | 피드백. 게인 1 + 56k/10k = 6.6 |
-| R8 | 10k | 1=FB, 2=GND | DC 입력이 0V라 귀환 C가 없다. 입력 오프셋 × 6.6은 C5가 막는다 |
+| R7 | 54.9k | 1=U1B_OUT, 2=FB | 피드백. 게인 1 + 54.9k/10k = 6.49. 꼭대기 9.18V가 최악 스윙 한계 9.42V에서 0.25V 떨어진다 |
+| R8 | 10k | 1=FB, 2=GND | DC 입력이 0V라 귀환 C가 없다. 입력 오프셋 × 6.49는 C5가 막는다 |
 | R9 | 100R | 1=U1B_OUT, 2=OUT_R | 케이블 용량 분리 |
 | C5 | 10u 50V 무극성 | 1=OUT_R, 2=OUT_C | 출력 커플링. 양단 DC가 오프셋 수 mV라 무극성. K1 전환 때 DC 계단이 나가지 않게 둔다(T11) |
 | R10 | 10k | 1=OUT_C, 2=GND | 방전 R. K1 NO 접점 쪽. C5와 0.1s라 부팅 과도가 1초 안에 가라앉는다 |
@@ -122,7 +122,7 @@ gen_schematic.py가 만든다. 손으로 고치지 않는다. 값의 근거는
 | U3A | OPA2992 | 3=OUT2_IN, 2=OUT2_FB, 1=U3A_OUT | DNP(자리만). U1B와 같음 |
 | U3B | OPA2992 | 5=GND, 6=U3B_OUT, 7=U3B_OUT | DNP(자리만). 안 쓰는 반쪽. 버퍼로 GND에 묶는다 |
 | U3 전원 | OPA2992 | 8=VPOS, 4=VNEG | DNP(자리만). 전원 ±10V |
-| R72 | 56k | 1=U3A_OUT, 2=OUT2_FB | DNP(자리만). R7과 같음 |
+| R72 | 54.9k | 1=U3A_OUT, 2=OUT2_FB | DNP(자리만). R7과 같음 |
 | R73 | 10k | 1=OUT2_FB, 2=GND | DNP(자리만). R8과 같음 |
 | R70 | 100R | 1=U3A_OUT, 2=OUT2_R | DNP(자리만). R9와 같음 |
 | C72 | 10u 50V 무극성 | 1=OUT2_R, 2=OUT2_TIP | DNP(자리만). C5와 같음. 바이패스 때도 링은 K1을 거치지 않는다 |

@@ -29,6 +29,7 @@ LT1054_INPUT_MAX = 15.0
 INVERTER_TRANSISTOR_VCE_SAT = 0.2
 RAIL_CURRENT = 0.006
 OPAMP_HEADROOM = 0.25
+OUTPUT_SWING_MARGIN = 0.2
 PREAMP_BASS_MAX_DBU = 18.3
 CODEC_FULL_SCALE_VRMS = 1.0
 CODEC_INPUT_OHMS = (4e3, 5e3, 6e3)
@@ -238,10 +239,15 @@ class OutputStageTest(unittest.TestCase):
         self.assertLess(abs(net), 0.3, f"{net:+.2f}dB")
 
     def test_output_stage_fits_rail_at_codec_full_scale(self) -> None:
-        # 코덱 출력 최대(1Vrms)를 키운 꼭대기가 최악 레일 안에 든다.
+        # 코덱 출력 최대(1Vrms)를 키운 꼭대기가 최악 레일의 스윙 한계에서 0.2V 넘게 떨어져 있다.
         # 깨지면: 디지털 최대 근처에서 출력단이 아날로그로 찌그러진다
         peak = math.sqrt(2) * CODEC_FULL_SCALE_VRMS * output_gain()
-        self.assertLessEqual(peak, worst_swing(), f"꼭대기 {peak:.2f}V")
+        self.assertLessEqual(peak + OUTPUT_SWING_MARGIN, worst_swing(), f"꼭대기 {peak:.2f}V")
+
+    def test_output_stage_reaches_preamp_bass_max(self) -> None:
+        # 코덱 출력 최대에서 출력 잭이 입력 상한(+18.3dBu)까지 나온다.
+        # 깨지면: 액티브 베이스를 세게 칠 때 드라이 신호가 입력보다 작게 나가거나 디지털에서 잘린다
+        self.assertGreaterEqual(dbu(CODEC_FULL_SCALE_VRMS * output_gain()), PREAMP_BASS_MAX_DBU)
 
 
 class RelayDriveTest(unittest.TestCase):
