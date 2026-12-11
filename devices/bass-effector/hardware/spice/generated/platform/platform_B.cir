@@ -1,15 +1,15 @@
 * 자동 생성: gen_spice.py. 손으로 고치지 않는다.
-* [메인] B. LT1054 더블러와 아날로그 레일 (설계서 4.2절, 데이터시트 그림 20)
-* BLOCKS 15f76dd97e9b0d0a
-XU2 vsys pump 0 lt1054
+* [메인] B. 아날로그 ±전원: VSYS 필터와 LT1054 인버터 (설계서 4.2절, LT1054 SLVS033G 기본 인버터, 그림 30)
+* BLOCKS cae629fa940fe88e
+R16 vsys vpos 10
+C10 vpos 0 0.0001
+C17 vpos 0 1e-07
+XU2 vsys pump_p pump_n vneg_raw 0 lt1054_inverter
 C16 vsys 0 1e-05
-C8 pumpx pump 1e-05
-D1 vsys pumpx D1N5819
-D2 pumpx vrail_raw D1N5819
-C9 vrail_raw 0 0.0001
-R16 vrail_raw vrail 10
-C10 vrail 0 0.0001
-C17 vrail 0 1e-07
-R11 vrail vbias 10000
-R12 vbias 0 10000
-C6 vbias 0 0.0001
+C8 pump_p pump_n 1e-05
+C9 0 vneg_raw 0.0001
+Q5 vneg_q q5_b vneg_raw Q2N3904
+R48 q5_b 0 10000
+R11 vneg_q vneg 10
+C6 0 vneg 0.0001
+C47 vneg 0 1e-07

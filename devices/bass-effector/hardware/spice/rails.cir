@@ -1,0 +1,25 @@
+* 블록 B: ± 아날로그 전원. VSYS 10.5V, op-amp 부하는 VPOS와 VNEG 사이 3.4k(약 6mA). LT1054 손실은 데이터시트 최대(ron 13.5)
+* 기동 중 VNEG_RAW(LT1054 VOUT, 기판 기준)가 GND 위로 올라가는지, 정착 뒤 레일 평균·리플, 극성 C 전위를 본다
+.include models.inc
+.include lt1054_behavioral.inc
+.include generated/block_B.cir
+Vsys vsys 0 PWL(0 0 1m 10.5)
+Rload vpos vneg 3400
+.tran 0.5u 600m
+.control
+run
+meas tran vpos_avg AVG v(vpos) from=580m to=600m
+meas tran vneg_avg AVG v(vneg) from=580m to=600m
+meas tran vneg_pp PP v(vneg) from=595m to=600m
+meas tran raw_pp PP v(vneg_raw) from=595m to=600m
+meas tran vout_max MAX v(vneg_raw)
+meas tran t_90 WHEN v(vneg)=-9.0 FALL=1
+let c8 = v(pump_p) - v(pump_n)
+let c9 = 0 - v(vneg_raw)
+let c6 = 0 - v(vneg)
+meas tran c8_avg AVG c8 from=580m to=600m
+meas tran c9_avg AVG c9 from=580m to=600m
+meas tran c6_avg AVG c6 from=580m to=600m
+meas tran c10_avg AVG v(vpos) from=580m to=600m
+.endc
+.end

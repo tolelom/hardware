@@ -11,13 +11,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import gen_spice  # noqa: E402
 import pinmap  # noqa: E402
 import platform_blocks as pb  # noqa: E402
-from tests.test_gen_schematic import buckboost_start, buckboost_stop, value  # noqa: E402
+from tests.test_gen_schematic import OPERATE_MIN, buckboost_stop, supervisor_trip, value  # noqa: E402
 
 VSYS_LOAD_WATTS = 4.3
 CONVERTER_EFFICIENCY = 0.85
-OPERATE_MIN = 8.0
-VMON_TRIP_DROP = 1.0
-K1_RELEASE_BUDGET = 0.008
+ELECTROLYTIC_LOW = 0.8
+K1_RELEASE_MAX = 0.003
+RELEASE_MARGIN = 0.003
+SENSE_FILTER_SECONDS = 0.0002
 EFUSE_LIMIT_KOHM_AMPS = 12.0
 EFUSE_LIMIT_SPREAD = 0.945
 EFUSE_SLEW_CURRENT_MAX = 5.5e-6
@@ -111,21 +112,25 @@ class PlatformBlocksTest(unittest.TestCase):
         return VSYS_LOAD_WATTS / CONVERTER_EFFICIENCY
 
     def test_bulk_holds_vsys_long_enough_to_release_k1(self) -> None:
-        # 최저 입력 8V에서 어댑터를 뽑으면 VMON이 1V 하락을 감지한 뒤 승강압이 멈추기 전에
-        # 감지 지연 1ms + 평균 2ms + K1 릴리즈 2ms + 여유 3ms가 끝나야 한다. 승강압 입력은 정전력으로 본다.
+        # 어댑터를 뽑으면 감시 IC가 문턱(편차 끝 하한)을 지난 뒤 승강압이 멈추기 전에
+        # 입력 필터 + K1 릴리즈 최대 3ms + 여유 3ms가 끝나야 한다. 전해는 -20%, 승강압 입력은 정전력으로 본다.
         # 깨지면: 어댑터가 빠질 때 K1이 풀리기 전에 Seed3가 꺼져 앰프로 팝이 나간다
-        trip = OPERATE_MIN - VMON_TRIP_DROP
+        trip = supervisor_trip(high=False)
         stop = buckboost_stop(high=True)
-        seconds = self.input_bulk() * (trip ** 2 - stop ** 2) / (2 * self.input_power())
-        self.assertGreaterEqual(seconds, K1_RELEASE_BUDGET, f"벌크 {self.input_bulk() * 1e6:.0f}µF, {seconds * 1e3:.1f}ms")
+        bulk = self.input_bulk() * ELECTROLYTIC_LOW
+        seconds = bulk * (trip ** 2 - stop ** 2) / (2 * self.input_power())
+        budget = SENSE_FILTER_SECONDS + K1_RELEASE_MAX + RELEASE_MARGIN
+        self.assertGreaterEqual(seconds, budget, f"벌크 {bulk * 1e6:.0f}µF, {seconds * 1e3:.1f}ms")
 
-    def test_efuse_limit_covers_inrush_and_converter_start(self) -> None:
-        # 보호 IC 출력이 오르는 동안 벌크 충전 전류와, 승강압이 켜지는 순간의 입력 전류를 합쳐도 전류 제한 아래다.
+    def test_efuse_limit_covers_inrush_and_converter_load(self) -> None:
+        # 승강압은 보호 IC 파워굿 뒤에 켜지므로 벌크 충전 전류와 부하 전류가 겹치지 않는다.
+        # 둘 다 따로 전류 제한 아래여야 한다. 벌크는 전해 +20%로 본다.
         # 깨지면: 전원을 꽂을 때마다 보호 IC가 전류 제한·재시도를 반복해 켜지지 않는다
         limit = EFUSE_LIMIT_KOHM_AMPS / (value("R34") / 1e3) * EFUSE_LIMIT_SPREAD
         slew = EFUSE_SLEW_CURRENT_MAX * EFUSE_SLEW_GAIN_MAX / value("C13")
-        demand = self.input_bulk() * slew + self.input_power() / buckboost_start(high=False)
-        self.assertGreater(limit, demand, f"제한 {limit:.2f}A, 필요 {demand:.2f}A")
+        inrush = self.input_bulk() * (2 - ELECTROLYTIC_LOW) * slew
+        load = self.input_power() / OPERATE_MIN
+        self.assertGreater(limit, max(inrush, load), f"제한 {limit:.2f}A, 돌입 {inrush:.2f}A, 부하 {load:.2f}A")
 
     def test_exp_jack_reads_both_tip_and_ring(self) -> None:
         # EXP 잭은 익스프레션 페달과 2버튼 풋스위치(팁–슬리브 1번, 링–슬리브 2번)를 둘 다 받는다.

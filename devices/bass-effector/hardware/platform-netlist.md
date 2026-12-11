@@ -7,13 +7,14 @@ gen_schematic.py가 만든다. 손으로 고치지 않는다. 값의 근거는
 
 | 지정자 | 값 | 핀=넷 | 비고 |
 |---|---|---|---|
-| J3 | DC 8~20V 센터 마이너스 | 1=GND, 2=VIN_JACK | 핀 1 센터 = GND, 핀 2 슬리브 = +V |
+| J3 | DC 9~18V 센터 마이너스 | 1=GND, 2=VIN_JACK | 핀 1 센터 = GND, 핀 2 슬리브 = +V |
 | FB1 | 600R@100MHz | 1=VIN_JACK, 2=VIN_RAW | 어댑터 선으로 들어오는 고주파와 페달 안 스위칭 잡음(승강압, LT1054, 화면)이 밖으로 나가는 것을 막는다 |
+| D15 | SMBJ33CA | 1=VIN_RAW, 2=GND | 양방향 TVS. ±30V에서 도통하지 않고(VBR 최소 36.7V) 꽂는 순간 링잉을 53.3V(U4 절대 최대 62V 아래)로 묶는다 |
 | C46 | 100n 50V | 1=VIN_RAW, 2=GND | U4 IN 가까이. 무극성이라 역극성에도 견딘다 |
-| U4 | TPS26600PWP | 1=VIN_RAW, 2=VIN_RAW, 3=EFUSE_UV, 4=NC, 5=EFUSE_OV, 6=EFUSE_RTN, 7=NC, 8=EFUSE_RTN, 9=GND, 10=NC, 11=EFUSE_ILIM, 12=EFUSE_DVDT, 13=NC, 14=NC, 15=VIN_PROT, 16=VIN_PROT, 17=EFUSE_RTN | 역극성 -60V, 과전압·저전압 차단, 전류 제한, 역전류 차단. MODE를 RTN에 붙여 전류 제한 후 자동 재시도. SHDN은 내부 풀업으로 켜짐. RTN을 GND에 붙이면 역극성 보호가 꺼진다(데이터시트 9.3.5.5) |
-| R13 | 820k | 1=VIN_RAW, 2=EFUSE_UV | 문턱 사다리 상. 저전압 켜짐 6.7V |
-| R14 | 120k | 1=EFUSE_UV, 2=EFUSE_OV | 문턱 사다리 중 |
-| R15 | 56k | 1=EFUSE_OV, 2=EFUSE_RTN | 문턱 사다리 하. 과전압 차단 21.2V |
+| U4 | TPS26600PWP | 1=VIN_RAW, 2=VIN_RAW, 3=EFUSE_UV, 4=NC, 5=EFUSE_OV, 6=EFUSE_RTN, 7=NC, 8=EFUSE_RTN, 9=GND, 10=NC, 11=EFUSE_ILIM, 12=EFUSE_DVDT, 13=NC, 14=EFUSE_FLT, 15=VIN_PROT, 16=VIN_PROT, 17=EFUSE_RTN | 역극성 -60V, 과전압·저전압 차단, 전류 제한, 역전류 차단. MODE를 RTN에 붙여 전류 제한 후 자동 재시도. SHDN은 내부 풀업으로 켜짐. RTN을 GND에 붙이면 역극성 보호가 꺼진다(데이터시트 9.3.5.5). FLT는 기동 중과 고장 때 낮아 파워굿으로 U5를 붙잡는다(9.3.5.3) |
+| R13 | 820k | 1=VIN_RAW, 2=EFUSE_UV | 문턱 사다리 상. 저전압 켜짐 7.4V |
+| R14 | 110k | 1=EFUSE_UV, 2=EFUSE_OV | 문턱 사다리 중 |
+| R15 | 47k | 1=EFUSE_OV, 2=EFUSE_RTN | 문턱 사다리 하. 과전압 차단 24.7V, 복귀 22.9V |
 | R34 | 8.2k | 1=EFUSE_ILIM, 2=EFUSE_RTN | 전류 제한 1.46A(12/R[kΩ]) |
 | C13 | 1.5u 16V | 1=EFUSE_DVDT, 2=EFUSE_RTN | 출력 상승 77V/s. 벌크 3000µF 기준 돌입 약 0.24A |
 | C7 | 1500u 35V | 1=VIN_PROT, 2=GND | 벌크. 어댑터가 빠지면 승강압이 이 에너지로 VSYS를 유지한다 |
@@ -22,6 +23,8 @@ gen_schematic.py가 만든다. 손으로 고치지 않는다. 값의 근거는
 | C41 | 100n 50V | 1=VIN_PROT, 2=GND | U5 VIN 핀 바로 옆 |
 | R37 | 549k | 1=VIN_PROT, 2=BB_EN | EN/UVLO 상. 켜짐 6.6V, 꺼짐 3.8V(히스테리시스 5µA × R37) |
 | R38 | 127k | 1=BB_EN, 2=GND | EN/UVLO 하 |
+| R47 | 10k | 1=EFUSE_FLT, 2=BB_EN | U4 FLT가 낮으면 BB_EN이 26V 입력에서도 0.43V라 UVLO 1.20V 아래로 U5가 스위칭하지 않는다. R37이 FLT 풀업을 겸한다 |
+| D16 | 1N5819 | 1=BB_EN, 2=GND | 역극성 때 FLT가 음으로 내려가도 BB_EN을 GND 아래 약 0.3V에서 묶는다(EN 절대 최소 -0.3V) |
 | U5 | TPS552872 | 1=BB_EN, 2=BB_VCC, 3=NC, 4=NC, 5=GND, 6=BB_FSW, 7=VIN_PROT, 8=BB_SW1, 9=GND, 10=BB_SW2, 11=VSYS, 12=VSYS, 13=VSYS, 14=BB_FB, 15=BB_COMP, 16=NC, 17=GND, 18=BB_VCC, 19=BB_BOOT2, 20=BB_BOOT1, 21=BB_VCC | 승강압. MODE 높음 = 강제 PWM, DITH/SYNC 접지 = 확산 스펙트럼 끔, EXTVCC 높음 = 내부 LDO. ISP·ISN을 VOUT에 붙여 출력 전류 제한을 쓰지 않는다 |
 | R39 | 49.9k | 1=BB_FSW, 2=GND | 스위칭 395kHz(1000/(0.05R+35) MHz) |
 | C25 | 10u 16V | 1=BB_VCC, 2=GND | 내부 LDO 출력. 4.7µF 이상 |
@@ -37,18 +40,18 @@ gen_schematic.py가 만든다. 손으로 고치지 않는다. 값의 근거는
 | R44 | 10k | 1=BB_COMP, 2=BB_RC | 보상. 교차 10kHz(데이터시트 식 24) |
 | C28 | 56n | 1=BB_RC, 2=GND | 보상 영점(식 25) |
 | C29 | 22p | 1=BB_COMP, 2=GND | 보상 고주파 극점(식 26) |
-| U2 | LT1054CP | 8=VSYS, 3=GND, 5=GND, 2=PUMP, 1=NC, 4=NC, 6=NC, 7=NC | 양전압 더블러. VOUT은 GND, CAP-·FB·OSC·VREF 개방 |
-| C16 | 10u 50V | 1=VSYS, 2=GND | LT1054 입력. 핀 8 가까이 |
-| C8 | 10u 50V | 1=PUMPX, 2=PUMP | 펌프. + 쪽이 다이오드 접점 |
-| D1 | 1N5819 | 1=PUMPX, 2=VSYS | 애노드 VSYS |
-| D2 | 1N5819 | 1=VRAIL_RAW, 2=PUMPX |  |
-| C9 | 100u 35V | 1=VRAIL_RAW, 2=GND | 더블러 출력 |
-| R16 | 10R | 1=VRAIL_RAW, 2=VRAIL | 레일 필터. 6mA에서 60mV 강하 |
-| C10 | 100u 35V | 1=VRAIL, 2=GND | 레일 필터. 차단 159Hz |
-| C17 | 100n | 1=VRAIL, 2=GND | U1 핀 8 가까이 |
-| R11 | 10k | 1=VRAIL, 2=VBIAS | Vbias 분압 상 |
-| R12 | 10k | 1=VBIAS, 2=GND | Vbias 분압 하 |
-| C6 | 100u 35V | 1=VBIAS, 2=GND | Vbias. 20Hz에서 80옴 |
+| R16 | 10R | 1=VSYS, 2=VPOS | + 레일 필터. 6mA에서 60mV 강하 |
+| C10 | 100u 25V | 1=VPOS, 2=GND | + 레일 필터. 차단 159Hz |
+| C17 | 100n | 1=VPOS, 2=GND | U1 핀 8 가까이 |
+| U2 | LT1054CP | 8=VSYS, 2=PUMP_P, 3=GND, 4=PUMP_N, 5=VNEG_RAW, 1=NC, 6=NC, 7=NC | 기본 인버터. FB/SHDN·VREF·OSC 개방(전기 특성 주 4). VOUT은 기판 기준이라 GND보다 높아지면 안 된다 |
+| C16 | 10u 25V | 1=VSYS, 2=GND | LT1054 입력. 핀 8 가까이, 2µF 이상 |
+| C8 | 10u 25V | 1=PUMP_P, 2=PUMP_N | 펌프. + 쪽이 CAP+(핀 2) |
+| C9 | 100u 25V | 1=GND, 2=VNEG_RAW | 인버터 출력. + 쪽이 GND |
+| Q5 | 2N3904 | 1=VNEG_RAW, 2=Q5_B, 3=VNEG_Q | 그림 30. 부하가 VPOS와 VNEG 사이에 걸려 기동 중 VOUT이 GND 위로 끌려 올라가는 것을 막는다. 에미터가 핀 5 |
+| R48 | 10k | 1=Q5_B, 2=GND | 식 11 R1. 베이스 0.93mA로 6mA에서 포화(강제 β 약 7) |
+| R11 | 10R | 1=VNEG_Q, 2=VNEG | - 레일 필터. 6mA에서 60mV 강하 |
+| C6 | 100u 25V | 1=GND, 2=VNEG | - 레일 필터. + 쪽이 GND. 차단 159Hz |
+| C47 | 100n | 1=VNEG, 2=GND | U1 핀 4 가까이 |
 | R32 | 3.3R | 1=VSYS, 2=SEED_VIN | VIN 필터. 150mA에서 0.5V 강하 |
 | C11 | 100u 35V | 1=SEED_VIN, 2=GND | VIN 필터. 차단 0.5kHz |
 | C12 | 100n | 1=SEED_VIN, 2=GND | 핀 39 가까이 |
@@ -61,28 +64,32 @@ gen_schematic.py가 만든다. 손으로 고치지 않는다. 값의 근거는
 | R2 | 10k | 1=IN_A, 2=IN_B | 입력 클램프 전류 제한 |
 | C1 | 100n 필름 | 1=IN_B, 2=IN_C | 입력 커플링. R3와 0.9Hz |
 | C24 | 100p C0G 50V | 1=IN_C, 2=GND | RF 필터. R2 10k와 159kHz. 버퍼 입력 핀 가까이. Seed3 Pedal Dev Kit의 100Ω/100pF와 같은 목적 |
-| R3 | 1.8M | 1=IN_C, 2=VBIAS | R_bias. R1과 병렬 약 1M |
+| R3 | 1.8M | 1=IN_C, 2=GND | R_bias. R1과 병렬 약 1M |
 | U1A | OPA2992 | 3=IN_C, 2=BUF_OUT, 1=BUF_OUT | A: 유니티 버퍼 |
-| C2 | 47u 50V | 1=BUF_OUT, 2=PAD_IN | 패드 커플링. 0.85Hz. + 쪽이 버퍼 |
-| R4 | 3.9k | 1=PAD_IN, 2=SEED_AUDIO_IN1 | 패드 직렬 |
+| R4 | 3.9k | 1=BUF_OUT, 2=SEED_AUDIO_IN1 | 패드 직렬. 버퍼 출력이 0V 중심이라 커플링 C가 없다 |
 | R5 | 820R | 1=SEED_AUDIO_IN1, 2=GND | 패드 션트. 코덱 5k 포함 -16.3dB |
 | C23 | 4.7n | 1=SEED_AUDIO_IN1, 2=GND | 종단. 600Ω과 56kHz |
 | C3 | 1u 필름 | 1=SEED_AUDIO_OUT1, 2=OUT_IN | R6와 1.6Hz |
-| R6 | 100k | 1=OUT_IN, 2=VBIAS | 출력단 + 입력 바이어스 |
+| R6 | 100k | 1=OUT_IN, 2=GND | 출력단 + 입력 바이어스. 모듈 출력 DC 1.65V는 C3가 막는다 |
 | U1B | OPA2992 | 5=OUT_IN, 6=FB, 7=U1B_OUT | B: 비반전 +16.4dB |
-| U1 전원 | OPA2992 | 8=VRAIL, 4=GND | 전원 |
+| U1 전원 | OPA2992 | 8=VPOS, 4=VNEG | 전원 ±10V |
 | R7 | 56k | 1=U1B_OUT, 2=FB | 피드백. 게인 1 + 56k/10k = 6.6 |
-| R8 | 10k | 1=FB, 2=FB_C |  |
-| C4 | 10u 50V | 1=FB_C, 2=GND | DC 게인 1. + 쪽이 R8 |
+| R8 | 10k | 1=FB, 2=GND | DC 입력이 0V라 귀환 C가 없다. 입력 오프셋 × 6.6은 C5가 막는다 |
 | R9 | 100R | 1=U1B_OUT, 2=OUT_R | 케이블 용량 분리 |
-| C5 | 10u 50V | 1=OUT_R, 2=OUT_C | 출력 커플링. + 쪽이 op-amp |
-| R10 | 100k | 1=OUT_C, 2=GND | 방전 R. K1 NO 접점 쪽 |
+| C5 | 10u 50V 무극성 | 1=OUT_R, 2=OUT_C | 출력 커플링. 양단 DC가 오프셋 수 mV라 무극성. K1 전환 때 DC 계단이 나가지 않게 둔다(T11) |
+| R10 | 10k | 1=OUT_C, 2=GND | 방전 R. K1 NO 접점 쪽. C5와 0.1s라 부팅 과도가 1초 안에 가라앉는다 |
 | K1 | TQ2-9V | A1=K1_A1, A2=K1_COIL, 11=IN_TIP, 12=BYPASS, 14=IN_A, 21=OUT_TIP, 22=BYPASS, 24=OUT_C | 코일 꺼짐 = NC = 트루 바이패스. 11·21 COM, 12·22 NC, 14·24 NO |
 | R33 | 100R | 1=VSYS, 2=K1_A1 | VSYS 10.5V를 코일 정격 9V로. 15.5mA에서 1.5V |
-| D4 | 1N4148 | 1=K1_A1, 2=K1_COIL | 플라이백. 캐소드가 코일 위쪽 |
+| D4 | 1N4148 | 1=K1_A1, 2=K1_FLY | 플라이백. 캐소드가 코일 위쪽 |
+| D17 | 1N4744A 15V | 1=K1_FLY, 2=K1_COIL | D4와 직렬. 끌 때 코일 전압을 15V로 받아 다이오드만 둘 때보다 빨리 풀린다. Q4 컬렉터 최대 약 26V(정격 40V) |
 | Q4 | 2N3904 | 1=GND, 2=Q4_B, 3=K1_COIL |  |
 | R17 | 2.2k | 1=SEED_D0_K1_DRIVE, 2=Q4_B | 베이스 1.2mA |
 | R18 | 10k | 1=Q4_B, 2=GND | 리셋 중 K1 해제 |
+| U6 | TLV6700DDC | 3=PFAIL_SENSE, 4=GND, 5=VSYS, 2=GND, 1=Q4_B, 6=NC | 전원 감시. VIN_PROT가 문턱 아래면 OUTA가 Q4 베이스를 끌어내려 펌웨어와 상관없이 K1을 놓는다. VDD는 승강압이 붙잡는 VSYS라 어댑터가 빠져도 동작하고, VDD가 꺼지면 OUTA는 낮게 머문다. B 채널 미사용 |
+| R45 | 360k | 1=VIN_PROT, 2=PFAIL_SENSE | 감시 분압 상. 하강 7.5V, 복귀 7.6V |
+| R46 | 20k | 1=PFAIL_SENSE, 2=GND | 감시 분압 하. 26V에서 핀 1.4V(입력 정격 6.5V) |
+| C49 | 10n | 1=PFAIL_SENSE, 2=GND | 감시 입력 잡음 필터. 0.19ms |
+| C48 | 100n | 1=VSYS, 2=GND | U6 VDD 가까이 |
 | J4 | Daisy Seed3 2x20 소켓 | 1=SEED_D0_K1_DRIVE, 2=SEED_D1_SDMMC1_D3, 3=SEED_D2_SDMMC1_D2, 4=SEED_D3_SDMMC1_D1, 5=SEED_D4_SDMMC1_D0, 6=SEED_D5_SDMMC1_CMD, 7=SEED_D6_SDMMC1_CK, 8=SEED_D7_SPI1_NSS, 9=SEED_D8_SPI1_SCK, 10=NC, 11=SEED_D10_SPI1_MOSI, 12=SEED_D11_I2C1_SCL, 13=SEED_D12_I2C1_SDA, 14=SEED_D13_USART1_TX, 15=SEED_D14_USART1_RX, 16=SEED_AUDIO_IN1, 17=NC, 18=SEED_AUDIO_OUT1, 19=SEED_AUDIO_OUT2, 20=GND, 21=SEED_3V3A, 22=SEED_D15_EXP_ADC, 23=SEED_D16_DISPLAY_BL_PWM, 24=SEED_D17_DISPLAY_DC, 25=SEED_D18_DISPLAY_RST, 26=SEED_D19_MCP_INT_A, 27=SEED_D20_VMON_ADC, 28=SEED_D21_MCP_INT_B, 29=SEED_D22_FS1, 30=SEED_D23_FS2, 31=SEED_D24_FS3, 32=SEED_D25_LED1, 33=SEED_D26_LED2, 34=SEED_D27_LED3, 35=SEED_D28_EXP_RING_ADC, 36=NC, 37=NC, 38=SEED_3V3D, 39=SEED_VIN, 40=GND | 핀 번호는 Seed3 데이터시트 v2.1.0 표 2 물리 핀. 배정은 pinmap.PLATFORM. 17 Audio In 2, D9·D29·D30은 비움. 38 3V3D는 MIDI 회로 전원 |
 | J10 | MIDI IN 3.5mm TRS | T=MIDI_IN_SINK, R=MIDI_IN_SRC, S=NC | RP-054: 팁 = DIN 5(싱크), 링 = DIN 4(소스), 슬리브 = DIN 2(실드). 수신 쪽 실드는 접지하지 않는다 |
 | R40 | 220R | 1=MIDI_IN_SRC, 2=OPTO_A | CA-033 그림 2 RB |
@@ -111,20 +118,21 @@ gen_schematic.py가 만든다. 손으로 고치지 않는다. 값의 근거는
 | C52 | 10u | 1=3V3_AUX, 2=GND | 삽입 순간 돌입 전류 |
 | J2 | OUT 6.35mm TRS | T=OUT_TIP, R=OUT2_TIP, S=GND | 1호 TS 잭을 TRS로 바꿨다. 링 = 스테레오 자리. 모노 TS 플러그는 링을 GND에 붙이므로 R70 100Ω이 단락 전류를 막는다 |
 | C70 | 1u 필름 | 1=SEED_AUDIO_OUT2, 2=OUT2_IN | DNP(자리만). C3와 같음 |
-| R71 | 100k | 1=OUT2_IN, 2=VBIAS | DNP(자리만). R6와 같음 |
+| R71 | 100k | 1=OUT2_IN, 2=GND | DNP(자리만). R6와 같음 |
 | U3A | OPA2992 | 3=OUT2_IN, 2=OUT2_FB, 1=U3A_OUT | DNP(자리만). U1B와 같음 |
-| U3B | OPA2992 | 5=VBIAS, 6=U3B_OUT, 7=U3B_OUT | DNP(자리만). 안 쓰는 반쪽. 버퍼로 VBIAS에 묶는다 |
-| U3 전원 | OPA2992 | 8=VRAIL, 4=GND | DNP(자리만). 전원 |
+| U3B | OPA2992 | 5=GND, 6=U3B_OUT, 7=U3B_OUT | DNP(자리만). 안 쓰는 반쪽. 버퍼로 GND에 묶는다 |
+| U3 전원 | OPA2992 | 8=VPOS, 4=VNEG | DNP(자리만). 전원 ±10V |
 | R72 | 56k | 1=U3A_OUT, 2=OUT2_FB | DNP(자리만). R7과 같음 |
-| R73 | 10k | 1=OUT2_FB, 2=OUT2_FB_C | DNP(자리만). R8과 같음 |
-| C71 | 10u 50V | 1=OUT2_FB_C, 2=GND | DNP(자리만). C4와 같음 |
+| R73 | 10k | 1=OUT2_FB, 2=GND | DNP(자리만). R8과 같음 |
 | R70 | 100R | 1=U3A_OUT, 2=OUT2_R | DNP(자리만). R9와 같음 |
-| C72 | 10u 50V | 1=OUT2_R, 2=OUT2_TIP | DNP(자리만). C5와 같음. 바이패스 때도 링은 K1을 거치지 않는다 |
-| R74 | 100k | 1=OUT2_TIP, 2=GND | DNP(자리만). R10과 같음 |
+| C72 | 10u 50V 무극성 | 1=OUT2_R, 2=OUT2_TIP | DNP(자리만). C5와 같음. 바이패스 때도 링은 K1을 거치지 않는다 |
+| R74 | 10k | 1=OUT2_TIP, 2=GND | DNP(자리만). R10과 같음 |
 | J20 | 2x10 2.54mm | 1=VSYS, 2=GND, 3=3V3_AUX, 4=GND, 5=SEED_D8_SPI1_SCK, 6=SEED_D10_SPI1_MOSI, 7=SEED_D7_SPI1_NSS, 8=SEED_D17_DISPLAY_DC, 9=SEED_D18_DISPLAY_RST, 10=SEED_D16_DISPLAY_BL_PWM, 11=SEED_D11_I2C1_SCL, 12=SEED_D12_I2C1_SDA, 13=SEED_D19_MCP_INT_A, 14=SEED_D21_MCP_INT_B, 15=SEED_D22_FS1, 16=SEED_D23_FS2, 17=SEED_D24_FS3, 18=SEED_D25_LED1, 19=SEED_D26_LED2, 20=SEED_D27_LED3 | 조작부 J21과 1:1. 접지는 이 헤더 한 곳에서만 잇는다 |
-| C37 | 1500u 35V | 1=VIN_PROT, 2=GND | C7과 병렬, 합계 3000µF. 플랫폼 부하(VSYS 약 4.3W, 승강압 효율 85%로 입력 약 5.1W)에서 8V 어댑터를 뽑으면 VMON이 7V를 지난 뒤 승강압이 멈추는 4.4V까지 약 8.8ms. 감지 1ms + 평균 2ms + K1 릴리즈 2ms + 여유 3ms = 8ms를 넘긴다. 높이 25mm 이하 품번을 고르고 풋스위치 아래를 피해 놓는다 |
+| C37 | 1500u 35V | 1=VIN_PROT, 2=GND | C7과 병렬, 합계 3000µF. 플랫폼 부하(VSYS 약 4.3W, 승강압 효율 85%로 입력 약 5.1W)에서 어댑터를 뽑으면 U6 문턱(편차 끝 7.2V)부터 승강압이 멈추는 4.4V까지 전해 -20%에서도 약 7.8ms. K1 릴리즈 최대 3ms + 여유 3ms를 넘긴다. 높이 25mm 이하 품번을 고르고 풋스위치 아래를 피해 놓는다 |
 | PF1 | PWR_FLAG | 1=VIN_RAW |  |
-| PF3 | PWR_FLAG | 1=VRAIL |  |
+| PF2 | PWR_FLAG | 1=GND |  |
+| PF3 | PWR_FLAG | 1=VPOS |  |
+| PF5 | PWR_FLAG | 1=VNEG |  |
 | PF4 | PWR_FLAG | 1=SEED_3V3A |  |
 | PF6 | PWR_FLAG | 1=SEED_3V3D |  |
 | J21 | 2x10 2.54mm | 1=VSYS, 2=GND, 3=3V3_AUX, 4=GND, 5=SEED_D8_SPI1_SCK, 6=SEED_D10_SPI1_MOSI, 7=SEED_D7_SPI1_NSS, 8=SEED_D17_DISPLAY_DC, 9=SEED_D18_DISPLAY_RST, 10=SEED_D16_DISPLAY_BL_PWM, 11=SEED_D11_I2C1_SCL, 12=SEED_D12_I2C1_SDA, 13=SEED_D19_MCP_INT_A, 14=SEED_D21_MCP_INT_B, 15=SEED_D22_FS1, 16=SEED_D23_FS2, 17=SEED_D24_FS3, 18=SEED_D25_LED1, 19=SEED_D26_LED2, 20=SEED_D27_LED3 | 메인 J20과 1:1 |
@@ -232,7 +240,7 @@ gen_schematic.py가 만든다. 손으로 고치지 않는다. 값의 근거는
 | BB_BOOT1 | U5.20, C26.1 |
 | BB_BOOT2 | U5.19, C27.1 |
 | BB_COMP | U5.15, R44.1, C29.1 |
-| BB_EN | R37.2, R38.1, U5.1 |
+| BB_EN | R37.2, R38.1, R47.2, D16.1, U5.1 |
 | BB_FB | U5.14, R35.2, R36.1 |
 | BB_FSW | U5.6, R39.1 |
 | BB_RC | R44.2, C28.1 |
@@ -244,10 +252,11 @@ gen_schematic.py가 만든다. 손으로 고치지 않는다. 값의 근거는
 | BUCK_FB | U10.4, R81.2, R82.1 |
 | BUCK_SW | U10.2, C32.2, L10.1 |
 | BUCK_VIN | FB3.2, U10.3, C30.1, C31.1, R80.1, PF8.1 |
-| BUF_OUT | U1.2, U1.1, C2.1 |
+| BUF_OUT | U1.2, U1.1, R4.1 |
 | BYPASS | K1.12, K1.22 |
 | DISPLAY_BLK | J22.8, R60.2, R61.1 |
 | EFUSE_DVDT | U4.12, C13.1 |
+| EFUSE_FLT | U4.14, R47.1 |
 | EFUSE_ILIM | U4.11, R34.1 |
 | EFUSE_OV | U4.5, R14.2, R15.1 |
 | EFUSE_RTN | U4.6, U4.17, U4.8, R15.2, R34.2, C13.2 |
@@ -285,17 +294,17 @@ gen_schematic.py가 만든다. 손으로 고치지 않는다. 값의 근거는
 | EXP_RING | J12.R, R50.2, R59.1 |
 | EXP_TIP | J12.T, R51.2, R52.1 |
 | FB | U1.6, R7.2, R8.1 |
-| FB_C | R8.2, C4.1 |
 | FSLED1_A | R93.2, D20.2 |
 | FSLED2_A | R94.2, D21.2 |
 | FSLED3_A | R95.2, D22.2 |
-| GND | J3.1, C46.2, U4.9, C7.2, C38.2, C39.2, C41.2, R38.2, U5.5, U5.9, U5.17, R39.2, C25.2, C42.2, C43.2, C44.2, C45.2, R36.2, C28.2, C29.2, U2.3, U2.5, C16.2, C9.2, C10.2, C17.2, R12.2, C6.2, C11.2, C12.2, R20.2, C14.2, J1.S, R1.2, C24.2, R5.2, C23.2, U1.4, C4.2, R10.2, Q4.1, R18.2, J4.20, J4.40, U11.5, C40.2, J11.S, J12.S, C50.2, C53.2, J13.6, J13.9, C51.2, C52.2, J2.S, U3.4, C71.2, R74.2, J20.2, J20.4, C37.2, J21.2, J21.4, C36.2, U10.1, C30.2, C31.2, C33.2, C34.2, R82.2, C35.2, J22.1, R61.2, C60.2, C61.2, U20.17, U20.16, U20.15, U20.10, C93.2, U21.17, U21.16, U21.10, C94.2, SW20.C, SW20.S2, C100.2, C101.2, SW21.C, SW21.S2, C102.2, C103.2, SW22.C, SW22.S2, C104.2, C105.2, SW23.C, SW23.S2, C106.2, C107.2, SW24.C, SW24.S2, C108.2, C109.2, SW25.C, SW25.S2, C110.2, C111.2, SW26.C, SW26.S2, C112.2, C113.2, SW10.2, C90.2, D20.1, SW11.2, C91.2, D21.1, SW12.2, C92.2, D22.1 |
+| GND | J3.1, D15.2, C46.2, U4.9, C7.2, C38.2, C39.2, C41.2, R38.2, D16.2, U5.5, U5.9, U5.17, R39.2, C25.2, C42.2, C43.2, C44.2, C45.2, R36.2, C28.2, C29.2, C10.2, C17.2, U2.3, C16.2, C9.1, R48.2, C6.1, C47.2, C11.2, C12.2, R20.2, C14.2, J1.S, R1.2, C24.2, R3.2, R5.2, C23.2, R6.2, R8.2, R10.2, Q4.1, R18.2, U6.4, U6.2, R46.2, C49.2, C48.2, J4.20, J4.40, U11.5, C40.2, J11.S, J12.S, C50.2, C53.2, J13.6, J13.9, C51.2, C52.2, J2.S, R71.2, U3.5, R73.2, R74.2, J20.2, J20.4, C37.2, PF2.1, J21.2, J21.4, C36.2, U10.1, C30.2, C31.2, C33.2, C34.2, R82.2, C35.2, J22.1, R61.2, C60.2, C61.2, U20.17, U20.16, U20.15, U20.10, C93.2, U21.17, U21.16, U21.10, C94.2, SW20.C, SW20.S2, C100.2, C101.2, SW21.C, SW21.S2, C102.2, C103.2, SW22.C, SW22.S2, C104.2, C105.2, SW23.C, SW23.S2, C106.2, C107.2, SW24.C, SW24.S2, C108.2, C109.2, SW25.C, SW25.S2, C110.2, C111.2, SW26.C, SW26.S2, C112.2, C113.2, SW10.2, C90.2, D20.1, SW11.2, C91.2, D21.1, SW12.2, C92.2, D22.1 |
 | IN_A | R1.1, R2.1, K1.14 |
 | IN_B | R2.2, C1.1 |
 | IN_C | C1.2, C24.1, R3.1, U1.3 |
 | IN_TIP | J1.T, K1.11 |
 | K1_A1 | K1.A1, R33.2, D4.1 |
-| K1_COIL | K1.A2, D4.2, Q4.3 |
+| K1_COIL | K1.A2, D17.2, Q4.3 |
+| K1_FLY | D4.2, D17.1 |
 | MIDI_IN_SINK | J10.T, D30.2, U11.2 |
 | MIDI_IN_SRC | J10.R, R40.1 |
 | MIDI_OUT_SINK | J11.T, R43.2 |
@@ -307,7 +316,6 @@ gen_schematic.py가 만든다. 손으로 고치지 않는다. 값의 근거는
 | NAV_SW | U21.3, SW26.S1 |
 | OPTO_A | R40.2, D30.1, U11.1 |
 | OUT2_FB | U3.2, R72.2, R73.1 |
-| OUT2_FB_C | R73.2, C71.1 |
 | OUT2_IN | C70.2, R71.1, U3.3 |
 | OUT2_R | R70.2, C72.1 |
 | OUT2_TIP | J2.R, C72.2, R74.1 |
@@ -315,10 +323,11 @@ gen_schematic.py가 만든다. 손으로 고치지 않는다. 값의 근거는
 | OUT_IN | C3.2, R6.1, U1.5 |
 | OUT_R | R9.2, C5.1 |
 | OUT_TIP | K1.21, J2.T |
-| PAD_IN | C2.2, R4.1 |
-| PUMP | U2.2, C8.2 |
-| PUMPX | C8.1, D1.1, D2.2 |
-| Q4_B | Q4.2, R17.2, R18.1 |
+| PFAIL_SENSE | U6.3, R45.2, R46.1, C49.1 |
+| PUMP_N | U2.4, C8.2 |
+| PUMP_P | U2.2, C8.1 |
+| Q4_B | Q4.2, R17.2, R18.1, U6.1 |
+| Q5_B | Q5.2, R48.1 |
 | SD_CLK | J13.5, R53.2 |
 | SEED_3V3A | J4.21, R50.1, R51.1, PF4.1 |
 | SEED_3V3D | J4.38, U11.6, R41.1, C40.1, PF6.1 |
@@ -359,11 +368,12 @@ gen_schematic.py가 만든다. 손으로 고치지 않는다. 값의 근거는
 | U21_RESET | U21.18, R99.2 |
 | U3A_OUT | U3.1, R72.1, R70.1 |
 | U3B_OUT | U3.6, U3.7 |
-| VBIAS | R11.2, R12.1, C6.1, R3.2, R6.2, R71.2, U3.5 |
 | VIN_JACK | J3.2, FB1.1 |
-| VIN_PROT | U4.15, U4.16, C7.1, C38.1, C39.1, C41.1, R37.1, U5.7, R19.1, C37.1 |
-| VIN_RAW | FB1.2, C46.1, U4.1, U4.2, R13.1, PF1.1 |
+| VIN_PROT | U4.15, U4.16, C7.1, C38.1, C39.1, C41.1, R37.1, U5.7, R19.1, R45.1, C37.1 |
+| VIN_RAW | FB1.2, D15.1, C46.1, U4.1, U4.2, R13.1, PF1.1 |
 | VMON | R19.2, R20.1, C14.1, R21.1 |
-| VRAIL | R16.2, C10.1, C17.1, R11.1, U1.8, U3.8, PF3.1 |
-| VRAIL_RAW | D2.1, C9.1, R16.1 |
-| VSYS | U5.11, U5.12, U5.13, C42.1, C43.1, C44.1, C45.1, R35.1, U2.8, C16.1, D1.2, R32.1, R33.1, J20.1, J21.1, FB3.1, C36.1 |
+| VNEG | R11.2, C6.2, C47.1, U1.4, U3.4, PF5.1 |
+| VNEG_Q | Q5.3, R11.1 |
+| VNEG_RAW | U2.5, C9.2, Q5.1 |
+| VPOS | R16.2, C10.1, C17.1, U1.8, U3.8, PF3.1 |
+| VSYS | U5.11, U5.12, U5.13, C42.1, C43.1, C44.1, C45.1, R35.1, R16.1, U2.8, C16.1, R32.1, R33.1, U6.5, C48.1, J20.1, J21.1, FB3.1, C36.1 |

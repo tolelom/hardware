@@ -1,8 +1,8 @@
 * 출력단(TI OPA2992 모델) 계단 응답. R9 100옴 뒤 케이블 용량 0 / 1nF / 4.7nF, 앰프 입력 10k. vendor/opa2992.lib 필요(README)
 .include opamp_ti.inc
-.include generated/vbias.cir
 .include generated/block_E.cir
-Vrail vrail 0 16.6
+Vpos vpos 0 10.44
+Vneg vneg 0 -10.01
 Vseed seed_audio_out1 0 PULSE(1.55 1.75 400m 1u 1u 2m 4m)
 Rjack out_c 0 10k
 Ccable out_c 0 1p

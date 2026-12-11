@@ -2,7 +2,7 @@
 
     python3 devices/bass-effector/hardware/gen_spice.py
 
-spice/generated/에 block_<문자>.cir와 부분 묶음(SUBSETS)을 쓴다. 생성물은 손으로 고치지 않는다.
+spice/generated/에 block_<문자>.cir를 쓴다. 생성물은 손으로 고치지 않는다.
 설계 검증 도구 설계서 3절.
 """
 from __future__ import annotations
@@ -27,11 +27,13 @@ SKIPPED = {
     ("Isolator", "H11L1"),
     ("Regulator_Switching", "TPS562200"),
     ("Power_Management", "TPS26600PWP"),
+    ("Device", "D_TVS"),
+    ("bass_effector", "TLV6700"),
     ("bass_effector", "TPS552872"),
     ("Switch", "SW_Push"),
     ("power", "PWR_FLAG"),
 }
-DIODE_MODELS = {"1N4148": "D1N4148", "1N5819": "D1N5819"}
+DIODE_MODELS = {"1N4148": "D1N4148", "1N5819": "D1N5819", "1N4744A": "DZ15"}
 BJT_MODELS = {"2N3904": "Q2N3904"}
 SUFFIXES = {"": 1.0, "R": 1.0, "k": 1e3, "K": 1e3, "M": 1e6, "m": 1e-3, "u": 1e-6, "n": 1e-9, "p": 1e-12}
 RELAY_COIL_OHM = 579.0
@@ -39,7 +41,6 @@ CONTACT_CLOSED_OHM = 0.05
 CONTACT_OPEN_OHM = 1e12
 FERRITE_DC_OHM = 0.05
 GENERATED = Path(__file__).resolve().parent / "spice" / "generated"
-SUBSETS = {"vbias": ["R11", "R12", "C6"]}
 
 
 class SpiceError(Exception):
@@ -88,7 +89,7 @@ def part_lines(part: Part, power: dict[str, tuple[str, str]], scale: float = 1.0
         return [f"L{ref} {nets['1']} {nets['2']} {fmt(parse_value(part.value) * scale)}"]
     if kind == ("Device", "FerriteBead"):
         return [f"R{ref} {nets['1']} {nets['2']} {fmt(FERRITE_DC_OHM)}"]
-    if part.lib == "Device" and part.name in ("D", "D_Schottky", "LED"):
+    if part.lib == "Device" and part.name in ("D", "D_Schottky", "D_Zener", "LED"):
         model = "DLEDR" if part.name == "LED" else DIODE_MODELS.get(part.value.split()[0])
         if model is None:
             raise SpiceError(f"다이오드 모델 없음: {ref} {part.value}")
@@ -103,7 +104,7 @@ def part_lines(part: Part, power: dict[str, tuple[str, str]], scale: float = 1.0
         letter = "AB"[part.unit - 1]
         return [f"X{ref}{letter} {nets[plus]} {nets[minus]} {nets[out]} {vcc} {vee} opamp_model"]
     if kind == ("Regulator_SwitchedCapacitor", "LT1054"):
-        return [f"X{ref} {nets['8']} {nets['2']} {nets['3']} lt1054"]
+        return [f"X{ref} {nets['8']} {nets['2']} {nets['4']} {nets['5']} {nets['3']} lt1054_inverter"]
     if kind == ("Relay", "Relay_DPDT"):
         return [f"R{ref}_COIL {nets['A1']} {nets['A2']} {fmt(RELAY_COIL_OHM * scale)}",
                 _contact(ref, "11", "12", nets, closed_when_on=False),
@@ -142,15 +143,10 @@ def emit(title: str, parts: list[Part], scales: dict[str, float] | None = None,
 
 def generate(out: Path = GENERATED, scales: dict[str, float] | None = None,
              blocks: list[Block] | None = None, prefix: str = "block") -> list[Path]:
-    default = blocks is None
-    blocks = BLOCKS if default else blocks
+    blocks = BLOCKS if blocks is None else blocks
     out.mkdir(parents=True, exist_ok=True)
     written = []
-    by_ref = {p.ref: p for b in blocks for p in b.parts if p.unit == 1}
     targets = [(f"{prefix}_{block_letter(b.title)}.cir", b.title, b.parts) for b in blocks]
-    if default:
-        targets += [(f"{name}.cir", f"부분 묶음 {name}: {', '.join(refs)}. block_B와 같이 include하지 않는다",
-                     [by_ref[r] for r in refs]) for name, refs in SUBSETS.items()]
     for filename, title, parts in targets:
         path = out / filename
         with io.open(path, "w", encoding="utf-8", newline="\n") as stream:

@@ -28,7 +28,7 @@ class ParseValueTest(unittest.TestCase):
 
 
 class PartLinesTest(unittest.TestCase):
-    power = {"U1": ("vrail", "0")}
+    power = {"U1": ("vpos", "vneg")}
 
     def lines(self, p: Part, scale: float = 1.0) -> list[str]:
         return gen_spice.part_lines(p, self.power, scale)
@@ -56,14 +56,14 @@ class PartLinesTest(unittest.TestCase):
         a = part("U1", "Amplifier_Operational", "TL072", "OPA2992", {"3": "IN_C", "2": "BUF_OUT", "1": "BUF_OUT"}, 1)
         b = part("U1", "Amplifier_Operational", "TL072", "OPA2992", {"5": "OUT_IN", "6": "FB", "7": "U1B_OUT"}, 2)
         p = part("U1", "Amplifier_Operational", "TL072", "OPA2992", {"8": "VRAIL", "4": "GND"}, 3)
-        self.assertEqual(self.lines(a), ["XU1A in_c buf_out buf_out vrail 0 opamp_model"])
-        self.assertEqual(self.lines(b), ["XU1B out_in fb u1b_out vrail 0 opamp_model"])
+        self.assertEqual(self.lines(a), ["XU1A in_c buf_out buf_out vpos vneg opamp_model"])
+        self.assertEqual(self.lines(b), ["XU1B out_in fb u1b_out vpos vneg opamp_model"])
         self.assertEqual(self.lines(p), [])
 
     def test_lt1054(self) -> None:
         u = part("U2", "Regulator_SwitchedCapacitor", "LT1054", "LT1054CP",
-                 {"8": "V9", "3": "GND", "5": "GND", "2": "PUMP", "1": "NC", "4": "NC", "6": "NC", "7": "NC"})
-        self.assertEqual(self.lines(u), ["XU2 v9 pump 0 lt1054"])
+                 {"8": "VSYS", "2": "PUMP_P", "3": "GND", "4": "PUMP_N", "5": "VNEG_RAW", "1": "NC", "6": "NC", "7": "NC"})
+        self.assertEqual(self.lines(u), ["XU2 vsys pump_p pump_n vneg_raw 0 lt1054_inverter"])
 
     def test_relay(self) -> None:
         k = part("K1", "Relay", "Relay_DPDT", "TQ2-9V",
@@ -106,7 +106,7 @@ class PartLinesTest(unittest.TestCase):
 class BlocksTest(unittest.TestCase):
     def test_every_blocks_part_maps(self) -> None:
         power = gen_spice.opamp_power(BLOCKS)
-        self.assertEqual(power, {"U1": ("vrail", "0")})
+        self.assertEqual(power, {"U1": ("vpos", "vneg")})
         for block in BLOCKS:
             for p in block.parts:
                 gen_spice.part_lines(p, power)

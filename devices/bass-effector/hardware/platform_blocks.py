@@ -105,18 +105,17 @@ def _stereo_block() -> Block:
         Part("J2", "Connector_Audio", "AudioJack3", "OUT 6.35mm TRS", {"T": "OUT_TIP", "R": "OUT2_TIP", "S": "GND"},
              note="1호 TS 잭을 TRS로 바꿨다. 링 = 스테레오 자리. 모노 TS 플러그는 링을 GND에 붙이므로 R70 100Ω이 단락 전류를 막는다"),
         Part("C70", "Device", "C", "1u 필름", {"1": "SEED_AUDIO_OUT2", "2": "OUT2_IN"}, note=dnp + "C3와 같음"),
-        Part("R71", "Device", "R", "100k", {"1": "OUT2_IN", "2": "VBIAS"}, note=dnp + "R6와 같음"),
+        Part("R71", "Device", "R", "100k", {"1": "OUT2_IN", "2": "GND"}, note=dnp + "R6와 같음"),
         Part("U3", "Amplifier_Operational", "TL072", "OPA2992", {"3": "OUT2_IN", "2": "OUT2_FB", "1": "U3A_OUT"},
              unit=1, note=dnp + "U1B와 같음"),
-        Part("U3", "Amplifier_Operational", "TL072", "OPA2992", {"5": "VBIAS", "6": "U3B_OUT", "7": "U3B_OUT"},
-             unit=2, note=dnp + "안 쓰는 반쪽. 버퍼로 VBIAS에 묶는다"),
-        Part("U3", "Amplifier_Operational", "TL072", "OPA2992", {"8": "VRAIL", "4": "GND"}, unit=3, note=dnp + "전원"),
+        Part("U3", "Amplifier_Operational", "TL072", "OPA2992", {"5": "GND", "6": "U3B_OUT", "7": "U3B_OUT"},
+             unit=2, note=dnp + "안 쓰는 반쪽. 버퍼로 GND에 묶는다"),
+        Part("U3", "Amplifier_Operational", "TL072", "OPA2992", {"8": "VPOS", "4": "VNEG"}, unit=3, note=dnp + "전원 ±10V"),
         Part("R72", "Device", "R", "56k", {"1": "U3A_OUT", "2": "OUT2_FB"}, note=dnp + "R7과 같음"),
-        Part("R73", "Device", "R", "10k", {"1": "OUT2_FB", "2": "OUT2_FB_C"}, note=dnp + "R8과 같음"),
-        Part("C71", "Device", "C_Polarized", "10u 50V", {"1": "OUT2_FB_C", "2": "GND"}, note=dnp + "C4와 같음"),
+        Part("R73", "Device", "R", "10k", {"1": "OUT2_FB", "2": "GND"}, note=dnp + "R8과 같음"),
         Part("R70", "Device", "R", "100R", {"1": "U3A_OUT", "2": "OUT2_R"}, note=dnp + "R9와 같음"),
-        Part("C72", "Device", "C_Polarized", "10u 50V", {"1": "OUT2_R", "2": "OUT2_TIP"}, note=dnp + "C5와 같음. 바이패스 때도 링은 K1을 거치지 않는다"),
-        Part("R74", "Device", "R", "100k", {"1": "OUT2_TIP", "2": "GND"}, note=dnp + "R10과 같음"),
+        Part("C72", "Device", "C", "10u 50V 무극성", {"1": "OUT2_R", "2": "OUT2_TIP"}, note=dnp + "C5와 같음. 바이패스 때도 링은 K1을 거치지 않는다"),
+        Part("R74", "Device", "R", "10k", {"1": "OUT2_TIP", "2": "GND"}, note=dnp + "R10과 같음"),
     ])
 
 
@@ -255,16 +254,18 @@ def _controls_block() -> Block:
 def _holdup_block() -> Block:
     return Block("[메인] A2. 전원 차단 유지 보강 (설계서 5.4절)", [
         Part("C37", "Device", "C_Polarized", "1500u 35V", {"1": "VIN_PROT", "2": "GND"},
-                 note="C7과 병렬, 합계 3000µF. 플랫폼 부하(VSYS 약 4.3W, 승강압 효율 85%로 입력 약 5.1W)에서 8V 어댑터를 뽑으면 "
-                      "VMON이 7V를 지난 뒤 승강압이 멈추는 4.4V까지 약 8.8ms. 감지 1ms + 평균 2ms + K1 릴리즈 2ms + 여유 3ms = 8ms를 넘긴다. "
+                 note="C7과 병렬, 합계 3000µF. 플랫폼 부하(VSYS 약 4.3W, 승강압 효율 85%로 입력 약 5.1W)에서 어댑터를 뽑으면 "
+                      "U6 문턱(편차 끝 7.2V)부터 승강압이 멈추는 4.4V까지 전해 -20%에서도 약 7.8ms. K1 릴리즈 최대 3ms + 여유 3ms를 넘긴다. "
                       "높이 25mm 이하 품번을 고르고 풋스위치 아래를 피해 놓는다"),
     ])
 
 
 def _flags_block() -> Block:
-    return Block("[메인] I2. ERC용 전원 플래그. GND는 U2 VOUT이 구동한다", [
+    return Block("[메인] I2. ERC용 전원 플래그", [
         Part("PF1", "power", "PWR_FLAG", "PWR_FLAG", {"1": "VIN_RAW"}),
-        Part("PF3", "power", "PWR_FLAG", "PWR_FLAG", {"1": "VRAIL"}),
+        Part("PF2", "power", "PWR_FLAG", "PWR_FLAG", {"1": "GND"}),
+        Part("PF3", "power", "PWR_FLAG", "PWR_FLAG", {"1": "VPOS"}),
+        Part("PF5", "power", "PWR_FLAG", "PWR_FLAG", {"1": "VNEG"}),
         Part("PF4", "power", "PWR_FLAG", "PWR_FLAG", {"1": "SEED_3V3A"}),
         Part("PF6", "power", "PWR_FLAG", "PWR_FLAG", {"1": "SEED_3V3D"}),
     ])

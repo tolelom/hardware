@@ -48,7 +48,7 @@ class GeneratedFreshTest(unittest.TestCase):
                     count = {"X": len(fields) - 2, "Q": 3}.get(line[0], 2)
                     emitted |= set(fields[1:1 + count])
             if any(p.name == "TL072" and p.unit != 3 for p in block.parts):
-                emitted -= {"vrail"} - expected
+                emitted -= {"vpos", "vneg"} - expected
             with self.subTest(block=block.title[0]):
                 self.assertEqual(emitted, expected)
 
@@ -69,11 +69,6 @@ class ErrorLinesTest(unittest.TestCase):
 
 @ngspice_run.requires_ngspice
 class NgspiceTest(unittest.TestCase):
-    def test_vbias_divider(self) -> None:
-        text = ".include generated/vbias.cir\nVrail vrail 0 16.9\n.op\n.control\nrun\nprint v(vbias)\n.endc\n.end\n"
-        result = ngspice_run.run_text(text, expect=["v(vbias)"])
-        self.assertAlmostEqual(result["v(vbias)"], 8.45, places=6)
-
     def test_rc_cutoff(self) -> None:
         power: dict[str, tuple[str, str]] = {}
         r = gen_spice.part_lines(Part("R1", "Device", "R", "1k", {"1": "IN", "2": "OUT"}), power)
@@ -86,7 +81,7 @@ class NgspiceTest(unittest.TestCase):
     def relay_text(self, k1_on: str) -> str:
         return "\n".join([
             ".include models.inc", ".include generated/block_F.cir", k1_on,
-            "Vt in_tip 0 1", "Rl in_a 0 1k", "Vv9 v9 0 9", "Vdrv seed_d0_k1drv 0 0",
+            "Vt in_tip 0 1", "Rl in_a 0 1k", "Vsys vsys 0 10.5", "Vdrv seed_d0_k1drv 0 0",
             ".op", ".control", "run", "print v(in_a)", ".endc", ".end"]) + "\n"
 
     def test_relay_parameter(self) -> None:

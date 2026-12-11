@@ -1,18 +1,20 @@
-* 블록 E: 출력단 헤드룸. 모듈 출력 1Vrms(공통모드 1.65V)를 +16.4dB로. 레일 19.4V(더블러 시뮬레이션 평균)와 18.5V(입력단 요구 하한)에서 클립 확인
+* 블록 E: 출력단 헤드룸. 모듈 출력 1Vrms(공통모드 1.65V)를 ×6.6으로. 레일은 ± 전원 벤치 평균(+10.44V, -10.01V)과
+* 최악 계산값(+10.26V, -9.67V)
 .include opamp_rr.inc
-.include generated/vbias.cir
 .include generated/block_E.cir
-Vrail vrail 0 19.4
+Vpos vpos 0 10.44
+Vneg vneg 0 -10.01
 Vseed seed_audio_out1 0 SIN(1.65 1.4142 1k)
 Rjack out_c 0 10k
-.ic v(vbias)=9.7 v(fb_c)=9.7 v(out_r)=9.7 v(out_in)=9.7
+.ic v(out_in)=0 v(out_r)=0
 .tran 5u 400m
 .control
 run
 meas tran out_pp PP v(out_c) from=380m to=400m
 meas tran out_max MAX v(u1b_out) from=380m to=400m
 meas tran out_min MIN v(u1b_out) from=380m to=400m
-alter Vrail 18.5
+alter Vpos 10.26
+alter Vneg -9.67
 run
 meas tran out_pp_low PP v(out_c) from=380m to=400m
 meas tran out_max_low MAX v(u1b_out) from=380m to=400m
