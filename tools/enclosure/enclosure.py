@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Callable
 
 KNOB_GAP_MM = 6.1
-DESIGNS = ("compressor_1590c", "platform_1590r1", "page_pedal_1590bb")
+DESIGNS = ("platform_1590r1", "page_pedal_1590bb")
 FACES = ("top", "in", "out", "back")
 # 면 좌표 x는 그 면을 바깥에서 볼 때 오른쪽, y는 위(윗면은 DC 잭 쪽 끝)다. 도면은 보는 그대로 그린다
 FACE_TITLES = {"top": "윗면", "in": "입력면(+X)", "out": "출력면(-X)", "back": "뒷면(+Y, DC 잭 쪽)"}
@@ -309,7 +309,7 @@ def main(argv: list[str] | None = None) -> int:
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--draft", action="store_true")
     mode.add_argument("--final", action="store_true")
-    parser.add_argument("--design", choices=DESIGNS, default="compressor_1590c")
+    parser.add_argument("--design", choices=DESIGNS, default="platform_1590r1")
     parser.add_argument("--out", default=None)
     parser.add_argument("--dxf", action="store_true", help="면마다 CNC용 DXF도 쓴다")
     args = parser.parse_args(argv)

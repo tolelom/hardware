@@ -8,7 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import enclosure as en  # noqa: E402
-from designs import compressor_1590c as compressor  # noqa: E402
+from designs import platform_1590r1 as platform  # noqa: E402
 
 M = en.Dimension
 
@@ -114,19 +114,22 @@ class ResolveTest(unittest.TestCase):
         self.assertEqual(values["case.wall"], en.DRAFT_DEFAULTS["case.wall"])
 
     def test_project_data_resolves_in_draft(self) -> None:
-        values, missing = en.resolve(compressor.CASE, compressor.PARTS, [], draft=True)
+        design = platform.DESIGN
+        values, missing = en.resolve(design.case, design.parts, [], draft=True)
         self.assertTrue(missing)
-        en.check(compressor.CASE, compressor.PARTS, compressor.PLACEMENTS, compressor.internal(values), values)
+        en.check(design.case, design.parts, design.placements, design.internal(values), values)
 
 
 class OutputTest(unittest.TestCase):
     def test_svg_contains_holes_and_draft_mark(self) -> None:
-        values, _ = en.resolve(compressor.CASE, compressor.PARTS, [], draft=True)
-        svg = en.face_svg(compressor.CASE, "top", compressor.PLACEMENTS, values, draft=True)
+        design = platform.DESIGN
+        values, _ = en.resolve(design.case, design.parts, [], draft=True)
+        svg = en.face_svg(design.case, "top", design.placements, values, True, design.parts)
         self.assertTrue(svg.startswith("<svg"))
         self.assertIn("초안", svg)
-        self.assertEqual(svg.count("<circle"), sum(1 for p in compressor.PLACEMENTS if p.face == "top"))
-        self.assertIn("Input", svg)
+        self.assertEqual(svg.count("<circle"), sum(1 for p in design.placements
+                                                   if p.face == "top" and design.parts[p.part].cutout is None))
+        self.assertIn("E1", svg)
 
     def test_final_refuses_with_unmeasured(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -142,7 +145,7 @@ class OutputTest(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()):
                 en.main(["--draft", "--out", directory])
             names = sorted(p.name for p in Path(directory).iterdir())
-        self.assertEqual(names, ["back.svg", "board.svg", "in.svg", "out.svg", "report.md", "top.svg"])
+        self.assertEqual(names, ["back.svg", "report.md", "top.svg"])
 
     def test_report_keeps_only_smallest_margin_per_passing_check(self) -> None:
         findings = [en.Finding("가장자리 여유", True, "a 여유 9.0mm", 9.0),
@@ -232,14 +235,15 @@ class DesignTest(unittest.TestCase):
         self.assertEqual(len(switches), 2)
         self.assertGreaterEqual(abs(switches[0].x - switches[1].x), 55)
 
-    def test_compressor_design_output_unchanged(self) -> None:
+    def test_default_design_output_unchanged(self) -> None:
+        # 깨지면: --design 없이 돌린 도면이 커밋된 멀티 이펙터 도면과 달라진다
         with tempfile.TemporaryDirectory() as directory:
             with contextlib.redirect_stdout(io.StringIO()):
                 en.main(["--draft", "--out", directory])
             for name in ("top.svg", "report.md"):
                 with self.subTest(name=name):
                     self.assertEqual((Path(directory) / name).read_text(encoding="utf-8"),
-                                     (Path(en.__file__).parent / "drawings" / "compressor_1590c" / name).read_text(encoding="utf-8"))
+                                     (Path(en.__file__).parent / "drawings" / "platform_1590r1" / name).read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":
