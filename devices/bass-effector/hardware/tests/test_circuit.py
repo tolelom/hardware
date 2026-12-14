@@ -409,7 +409,7 @@ class ExpInputTest(unittest.TestCase):
     def test_output_cable_in_exp_jack_keeps_adc_pins_in_rating(self) -> None:
         output_peak = 0.7746 * 10 ** (18.5 / 20) * math.sqrt(2)
         rail_max = 3.4
-        clamp_forward_max = 0.45
+        clamp_forward_max = 0.41
         clamp_rated_current = 1e-3
         pin_max = 4.0
         negative_injection_max = 5e-3

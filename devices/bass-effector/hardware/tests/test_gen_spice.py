@@ -43,8 +43,8 @@ class PartLinesTest(unittest.TestCase):
         self.assertEqual(self.lines(c), ["C7 vin_prot 0 0.0015"])
 
     def test_diode_anode_first(self) -> None:
-        d = part("D1", "Device", "D", "BAT41", {"1": "PUMPX", "2": "VSYS"})
-        self.assertEqual(self.lines(d), ["D1 vsys pumpx DBAT41"])
+        d = part("D1", "Device", "D", "1N5711", {"1": "PUMPX", "2": "VSYS"})
+        self.assertEqual(self.lines(d), ["D1 vsys pumpx D1N5711"])
         led = part("D5", "Device", "LED", "3mm 미터 1", {"1": "GND", "2": "LED1_A"})
         self.assertEqual(self.lines(led), ["D5 led1_a 0 DLEDR"])
 
