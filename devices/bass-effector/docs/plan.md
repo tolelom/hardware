@@ -94,7 +94,7 @@ PSRAM(8MB)을 쓴다.
 | 저항·필름·세라믹 커패시터, DIP-8 소켓 | 값은 회로 설계 1~6절, 품번과 수량은 1단계 계획 Task 1 표. 저항은 Yageo MFR-25(3.3Ω만 CFR-25 탄소피막), 필름은 TDK B32529, 세라믹 100nF는 Vishay K 계열이고 C23 4.7nF는 TDK FG28 C0G. 수량은 2대분에 예비를 더해 10개 또는 25개 가격 구간으로 맞췄다. 저항은 구간 단가가 1개 단가의 40% 안팎이라 예비 개당 ₩25 수준이다. 서랍 저항은 값 미확인이라 셈에 넣지 않는다 | DigiKey |
 | 릴레이 | TQ2-9V 2개(한 대에 1개). 논래칭 DPDT, 코일 579Ω(약 15.5mA, 문서 기준) | DigiKey |
 | 전원 보호·내부 전압 | eFuse TI TPS26600PWP(역극성·과전압·전류 제한), 승강압 TI TPS552872(VSYS 10.5V), 입력 TVS SMBJ33CA, 전원 감시 TI TLV6700DDC. 값은 회로 설계 1절·6절. 브레드보드는 TPS552872 평가 보드를 쓴다. 1단계 주문의 IRF9540NPBF·1N4742A·2N3906BU는 이 회로에 쓰지 않고, 1N4744A는 K1 플라이백 제너(D17)로 쓴다 | DigiKey |
-| 다이오드·트랜지스터 | 쇼트키 Taiwan Semiconductor Corporation 1N5819(40V, 1A, DO-41) 10개, K1 플라이백 onsemi 1N4148 10개, NPN onsemi 2N3904BU 10개. 한 대에 쇼트키 1(승강압 EN 클램프 D16), 1N4148 1, NPN 2(K1 구동 Q4, - 레일 직렬 Q5). 쇼트키 원래 후보 onsemi 1N5819는 주문 불가라 대체 | DigiKey |
+| 다이오드·트랜지스터 | onsemi 1N4148 10개, NPN onsemi 2N3904BU 10개. 한 대에 1N4148 3(K1 플라이백 D4, 승강압 EN 경로 D16, MIDI IN D30), NPN 2(K1 구동 Q4, - 레일 직렬 Q5) | DigiKey |
 | 전해 커패시터 | 벌크 Panasonic EEU-FR1E102(1000µF, 25V) 2개. 레일·VIN 필터용 100µF는 12V 어댑터 대비로 35V Panasonic EEU-FC1V101 10개(FR1V101이 백오더라 대체. 8개보다 10개가 싸다). 10µF 50V Panasonic EEU-FR1H100 10개(8개보다 10개가 싸다)와 패드 커플링용으로 산 47µF 50V Panasonic EEU-FR1H470 2개. 한 대에 1000µF 1, 100µF 4, 10µF 2이고 47µF는 이 회로에 쓰지 않는다. 출력 커플링 C5(10µF 50V 무극성)는 이 주문에 없다. 원래 후보였던 100µF 25V EEU-FR1E101B는 뺀다 | DigiKey |
 | 패널·조작부·케이스 | 사양은 설계서 3~6절. 화면은 Orient AFK320480A0-3.5INTH-ANO | |
 | 1단계 연결 잭 | Switchcraft 12A, 6.35mm 모노 2개. 브레드보드 단계 입출력 연결용이라 케이스용 잭과 별도다 | DigiKey |

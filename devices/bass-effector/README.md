@@ -29,6 +29,7 @@ Daisy Seed3 기반 베이스 멀티 이펙터 페달. 하드웨어는 하나이�
 | `hardware/spice/` | ngspice 시뮬레이션. 결과는 회로 설계 문서 15절 |
 | `hardware/gen_spice.py`, `hardware/ngspice_run.py` | BLOCKS에서 SPICE 넷리스트 생성(`hardware/spice/generated/`), ngspice 실행과 결과 읽기 |
 | `hardware/spice/noise_budget.py`, `hardware/spice/monte_carlo.py` | 잡음 예산, 공차 몬테카를로 |
+| `hardware/spice/power_sequence.py` | 보호 IC·승강압 전원 순서 동작 모델(기동 중 승강압 붙잡기, 어댑터를 뽑을 때 K1보다 늦게 멈추기) |
 | `hardware/circuit.py` | 회로 정의 BLOCKS. 부품 값과 결선의 기준 |
 | `hardware/pinmap.py` | Seed3 핀 능력 표와 핀 배정 |
 | `hardware/tests/` | 설계 검증 도구 테스트 |
@@ -51,6 +52,7 @@ Daisy Seed3 기반 베이스 멀티 이펙터 페달. 하드웨어는 하나이�
     python3 devices/bass-effector/hardware/spice/noise_budget.py
     python3 devices/bass-effector/hardware/spice/monte_carlo.py --count 200 --seed 1
     python3 devices/bass-effector/hardware/spice/monte_carlo.py --count 200 --seed 1 --conservative
+    python3 devices/bass-effector/hardware/spice/power_sequence.py
     python3 -m unittest discover -s tools/enclosure/tests -t tools/enclosure
     python3 tools/enclosure/enclosure.py --draft --design platform_1590r1 --dxf
     python3 devices/bass-effector/hardware/gen_schematic.py --libs <KiCad 9.0.7 .kicad_sym 폴더>

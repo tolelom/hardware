@@ -218,12 +218,16 @@ class InternalSupplyTest(unittest.TestCase):
         # 깨지면: 8V 어댑터에서 VSYS가 안 나온다
         self.assertLess(buckboost_start(high=True), OPERATE_MIN)
 
-    def test_efuse_power_good_holds_buckboost_off(self) -> None:
-        # 보호 IC FLT가 낮은 동안(기동 중·고장) 과전압 차단 직전 입력에서도 승강압 EN이 UVLO 문턱 아래다.
-        # 깨지면: 보호 IC가 출력을 올리는 중에 승강압이 부하를 끌어 보호 IC가 기동 발열로 꺼진다
-        bottom = parallel(value("R38"), value("R47"))
-        en_pin = efuse_overvoltage(high=True) * bottom / (value("R37") + bottom)
-        self.assertLess(en_pin, BUCKBOOST_EN_REF[0])
+    def test_efuse_fault_path_blocks_reverse_polarity(self) -> None:
+        # 보호 IC FLT는 역극성에서 음으로 끌릴 수 있다. FLT와 승강압 EN 사이 다이오드의 캐소드가 FLT 쪽이라
+        # 음전압은 막고, EN에는 GND로 가는 다이오드가 없어 다이오드 누설이 켜짐 문턱을 올리지 않는다.
+        # 깨지면: 역극성 어댑터에서 EN이 절대 최소 -0.3V 아래로 끌리거나, 더운 날 9V 어댑터로 승강압이 안 켜진다
+        diode = [p for p in parts_on("EFUSE_FLT") if p.name.startswith("D")]
+        self.assertEqual(len(diode), 1)
+        self.assertEqual(diode[0].nets["1"], "EFUSE_FLT")
+        series = [p for p in parts_on(diode[0].nets["2"]) if p is not diode[0]]
+        self.assertEqual([set(p.nets.values()) for p in series], [{diode[0].nets["2"], "BB_EN"}])
+        self.assertEqual([p.ref for p in parts_on("BB_EN") if p.name.startswith("D")], [])
 
     def test_buckboost_runs_down_far_enough_for_holdup(self) -> None:
         # 어댑터가 빠진 뒤 승강압이 벌크를 4.5V 아래까지 끌어 쓴다. 차단 유지 시간 계산의 바닥이다.

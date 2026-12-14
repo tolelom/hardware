@@ -287,17 +287,21 @@ BLOCKS = [
              note="벌크. 어댑터가 빠지면 승강압이 이 에너지로 VSYS를 유지한다"),
         Part("C37", "Device", "C_Polarized", "1500u 35V", {"1": "VIN_PROT", "2": "GND"},
              note="C7과 병렬, 합계 3000µF. 부하(VSYS 약 3.7W, 승강압 효율 85%로 입력 약 4.4W)에서 어댑터를 뽑으면 "
-                  "U6 문턱(편차 끝 7.2V)부터 승강압이 멈추는 4.4V까지 전해 -20%에서도 약 9.0ms. K1 릴리즈 최대 3ms + 여유 3ms를 넘긴다. "
+                  "U6 문턱(편차 끝 7.2V)부터 승강압이 멈추는 4.4V까지 전해 -20%에서도 약 8.9ms. K1 릴리즈 최대 3ms + 여유 3ms를 넘긴다. "
                   "높이 25mm 이하 품번을 고르고 풋스위치 아래를 피해 놓는다"),
         Part("C38", "Device", "C", "10u 50V", {"1": "VIN_PROT", "2": "GND"}, note="U5 VIN 입력 리플"),
         Part("C39", "Device", "C", "10u 50V", {"1": "VIN_PROT", "2": "GND"}, note="U5 VIN 입력 리플"),
         Part("C41", "Device", "C", "100n 50V", {"1": "VIN_PROT", "2": "GND"}, note="U5 VIN 핀 바로 옆"),
         Part("R37", "Device", "R", "549k", {"1": "VIN_PROT", "2": "BB_EN"}, note="EN/UVLO 상. 켜짐 6.6V, 꺼짐 3.8V(히스테리시스 5µA × R37)"),
         Part("R38", "Device", "R", "127k", {"1": "BB_EN", "2": "GND"}, note="EN/UVLO 하"),
-        Part("R47", "Device", "R", "10k", {"1": "EFUSE_FLT", "2": "BB_EN"},
-             note="U4 FLT가 낮으면 BB_EN이 26V 입력에서도 0.43V라 UVLO 1.20V 아래로 U5가 스위칭하지 않는다. R37이 FLT 풀업을 겸한다"),
-        Part("D16", "Device", "D_Schottky", "1N5819", {"1": "BB_EN", "2": "GND"},
-             note="역극성 때 FLT가 음으로 내려가도 BB_EN을 GND 아래 약 0.3V에서 묶는다(EN 절대 최소 -0.3V)"),
+        Part("R47", "Device", "R", "24.9k", {"1": "BB_EN", "2": "BB_EN_PULL"},
+             note="U4 FLT가 낮으면 D16을 거쳐 BB_EN을 끌어내린다. 입력 18.9V, 0°C에서 1.08V라 UVLO 하한 1.20V 아래. "
+                  "R37이 FLT 풀업을 겸한다"),
+        Part("D16", "Device", "D", "1N4148", {"1": "EFUSE_FLT", "2": "BB_EN_PULL"},
+             note="캐소드가 FLT. 역극성에서 FLT가 음으로 끌려도 BB_EN으로 넘기지 않는다"),
+        Part("C114", "Device", "C", "5.6u 16V", {"1": "BB_EN", "2": "GND"},
+             note="어댑터가 빠져 FLT가 낮아져도 BB_EN이 R47·C114로 천천히 내려가 U5가 K1이 풀릴 때까지 돈다. "
+                  "기동 때는 FLT가 풀린 뒤 U5 켜짐을 9V 입력에서 약 0.7초 늦춘다"),
         Part("U5", "bass_effector", "TPS552872", "TPS552872", {
             "1": "BB_EN", "2": "BB_VCC", "3": "NC", "4": "NC", "5": "GND", "6": "BB_FSW", "7": "VIN_PROT",
             "8": "BB_SW1", "9": "GND", "10": "BB_SW2", "11": "VSYS", "12": "VSYS", "13": "VSYS", "14": "BB_FB",
