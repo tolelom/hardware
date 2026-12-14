@@ -53,7 +53,7 @@ PSRAM(8MB)을 쓴다.
 
 | 항목 | Teensy 4.1과 Audio Shield Rev D | Daisy Seed3 |
 |---|---|---|
-| 코덱 | SGTL5000. LINEIN→ADC SNR 90dB, 입력 최대 2.83Vpp (VDDA 3.3V) | TI TAC5242. ADC 다이내믹 레인지 119dB, DAC 120dB, 단일 입력 최대 1Vrms |
+| 코덱 | SGTL5000. LINEIN→ADC SNR 90dB, 입력 최대 2.83Vpp (VDDA 3.3V) | TI TAC5242. 다이내믹 레인지 차동 ADC 119dB·DAC 120dB, Seed3가 쓰는 단일 종단 ADC 110dB·DAC 111dB, 단일 입력 최대 1Vrms |
 | MCU, 메모리 | i.MX RT1062 600MHz. PSRAM은 따로 단다 | STM32H750 480MHz, RAM 65MB |
 | 구성 | 모듈 2개, I2S 수작업 배선 | 코덱이 모듈 안에 있다 |
 | 구매 | DigiKey 코리아 | daisy.audio 직판, 미국 발송, $29.99. DigiKey 코리아 미취급 |
