@@ -27,7 +27,7 @@ LT1054_RON_DATASHEET = (9.0, 13.5)
 LT1054_RON_CONSERVATIVE = (20.0, 20.0)
 VSYS = 10.5
 VSYS_TOLERANCE = 0.02
-RAIL_SWING_MIN = 9.25
+RAIL_SWING_MIN = 9.26
 JUDGEMENTS = [("rail_min", "± 레일 중 작은 쪽 V", lambda v: v >= RAIL_SWING_MIN, f"{RAIL_SWING_MIN} 이상"),
               ("pad_db", "패드 비율 dB", lambda v: abs(v + 16.3) <= 1.5, "-16.3 ±1.5"),
               ("out_dbu", "출력단 0dBFS 스윙 dBu", lambda v: v >= 18.0, "+18.0 이상")]

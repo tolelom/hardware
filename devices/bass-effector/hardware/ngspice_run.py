@@ -36,7 +36,7 @@ def available() -> bool:
     return shutil.which("ngspice") is not None
 
 
-requires_ngspice = unittest.skipUnless(available(), "ngspice 없음. brew install ngspice 뒤 다시 실행")
+requires_ngspice = unittest.skipUnless(available(), "ngspice 없음")
 
 
 def run(netlist: Path, expect: list[str] = ()) -> dict[str, float]:

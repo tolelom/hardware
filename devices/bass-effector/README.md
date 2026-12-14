@@ -44,7 +44,7 @@ Daisy Seed3 기반 베이스 멀티 이펙터 페달. 하드웨어는 하나이�
 
 ## 설계 검증 도구
 
-설계는 [docs/tools-design.md](docs/tools-design.md). ngspice가 필요하다(`brew install ngspice`).
+설계는 [docs/tools-design.md](docs/tools-design.md). ngspice가 필요하다.
 저장소 루트에서 실행한다.
 
     python3 devices/bass-effector/hardware/gen_spice.py
@@ -58,7 +58,7 @@ Daisy Seed3 기반 베이스 멀티 이펙터 페달. 하드웨어는 하나이�
     python3 devices/bass-effector/hardware/gen_schematic.py --libs <KiCad 9.0.7 .kicad_sym 폴더>
 
 - BLOCKS를 고치면 `gen_spice.py`를 다시 돌린다. 생성물 해시가 다르면 테스트가 실패한다.
-- 몬테카를로 200벌은 수 분 걸린다. `--conservative`는 LT1054 동작 모델 손실을 보수 값으로 고정한다.
+- 몬테카를로 200벌은 수 분 걸린다. 레일·패드·출력단 부품을 바꿀 때만 돌린다. 같은 값의 최악 조합은 `test_circuit.py`가 지킨다. `--conservative`는 LT1054 동작 모델 손실을 보수 값으로 고정한다.
 - `--dxf`는 면별 CNC 도면(OUTLINE·CUT·NOTE 층)을 더 쓴다.
 - `gen_schematic.py`는 `effector.kicad_sch`, `effector.kicad_pro`, `netlist.md`를 쓴다.
   회로도 재생성 테스트는 환경변수 `KICAD_SYMBOL_DIR`에 같은 폴더가 있을 때만 돈다.
@@ -78,6 +78,11 @@ Seed3 핀 16(Audio In 1)을 핀 20(AGND)에 점퍼로 잇고, 콘솔을 닫은 �
 10초 SDRAM에 모아 USB로 보내고, 도구가 WAV로 저장한 뒤 A 가중·125~8000Hz·무가중 다이내믹 레인지를 찍는다.
 
     devices/bass-effector/firmware/build-native/capture_noise t7-short.wav --seconds 10 [--device /dev/ttyACM0]
+
+출력 경로는 점퍼를 핀 18(Audio Out 1)과 핀 16 사이로 옮기고, 콘솔에서 `tone 1000 -130`을 보낸 뒤 콘솔을 닫고 같은 명령으로
+잰다. 끝나면 콘솔에서 `tone 0`으로 되돌린다. 판정과 계산은 설계서 8.4절 T7.
+
+    devices/bass-effector/firmware/build-native/capture_noise t7-loopback.wav --seconds 10
 
 ## 오프라인 청음
 
