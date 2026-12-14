@@ -103,12 +103,14 @@ gen_schematic.py가 만든다. 손으로 고치지 않는다. 값의 근거는
 | R42 | 33R 0.5W | 1=3V3_AUX, 2=MIDI_OUT_SRC | CA-033 그림 1 RA, 3.3V ±5% 값. TS 플러그가 링을 GND에 붙이면 100mA(0.33W)가 흐르므로 Seed3 3V3D가 아니라 2A 보조 레일에서 받는다 |
 | R43 | 10R | 1=SEED_D13_USART1_TX, 2=MIDI_OUT_SINK | CA-033 그림 1 RC, 3.3V ±5% 값 |
 | J12 | EXP 6.35mm TRS | T=EXP_TIP, R=EXP_RING, S=GND | 팁 와이퍼, 링 기준, 슬리브 GND |
-| R50 | 10k | 1=SEED_3V3A, 2=EXP_RING | 링 기준 직렬. 꽂힌 페달의 최대값을 R/(R+10k)로 낮춰 뺀 상태(전체 눈금)와 구분한다. 10k 페달 50%, 100k 90.9%, 250k 96.2%(문턱 97%) |
+| R50 | 10k | 1=SEED_3V3A, 2=EXP_RING | 링 기준 직렬. 꽂힌 페달의 최대값을 R/(R+10k)로 낮춰 뺀 상태(전체 눈금)와 구분한다. R51과 병렬 9.09k라 10k 페달 52.4%, 100k 91.7%, 250k 96.5%, 250k +20% 97.1%(문턱 98%) |
 | R51 | 100k | 1=SEED_3V3A, 2=EXP_TIP | 팁 풀업. 뺐을 때 ADC가 전체 눈금 = 꽂힘 감지 |
-| R52 | 1k | 1=EXP_TIP, 2=SEED_D15_EXP_ADC | ADC 직렬, 정전기 전류 제한 |
-| C50 | 100n | 1=SEED_D15_EXP_ADC, 2=GND | R52와 1.6kHz |
-| R59 | 1k | 1=EXP_RING, 2=SEED_D28_EXP_RING_ADC | 링 감지 ADC 직렬. 2버튼 풋스위치(팁–슬리브 1번, 링–슬리브 2번, Boss FS-6 방식)의 2번을 읽는다. 링 전압으로 꽂힌 것을 구분: 익스프레션 페달이면 R/(R+10k)로 일정(10k 50%, 250k 96%), 풋스위치면 떼면 100%·밟으면 0%, 아무것도 없으면 100% |
-| C53 | 100n | 1=SEED_D28_EXP_RING_ADC, 2=GND | R59와 1.6kHz |
+| R52 | 10k | 1=EXP_TIP, 2=SEED_D15_EXP_ADC | ADC 직렬. OUT 케이블(피크 ±9.2V)을 잘못 꽂아도 D18 전류 0.6mA, 음 주입 -0.92mA(핀 한계 -5mA) |
+| D18 | BAT41 | 1=SEED_3V3A, 2=SEED_D15_EXP_ADC | 양 클램프. STM32 핀은 양 주입 불가, 4.0V 최대. 3V3A 3.4V + VF 최대 0.45V(1mA) = 3.85V |
+| C50 | 100n | 1=SEED_D15_EXP_ADC, 2=GND | R52와 160Hz |
+| R59 | 10k | 1=EXP_RING, 2=SEED_D28_EXP_RING_ADC | 링 감지 ADC 직렬. 2버튼 풋스위치(팁–슬리브 1번, 링–슬리브 2번, Boss FS-6 방식)의 2번을 읽는다. 링 전압으로 꽂힌 것을 구분: 익스프레션 페달이면 R/(R+10k)로 일정(10k 50%, 250k 96%), 풋스위치면 떼면 100%·밟으면 0%, 아무것도 없으면 100% |
+| D19 | BAT41 | 1=SEED_3V3A, 2=SEED_D28_EXP_RING_ADC | 양 클램프. D18과 같다 |
+| C53 | 100n | 1=SEED_D28_EXP_RING_ADC, 2=GND | R59와 160Hz |
 | J13 | microSD 푸시푸시 소켓 | 1=SEED_D2_SDMMC1_D2, 2=SEED_D1_SDMMC1_D3, 3=SEED_D5_SDMMC1_CMD, 4=3V3_AUX, 5=SD_CLK, 6=GND, 7=SEED_D4_SDMMC1_D0, 8=SEED_D3_SDMMC1_D1, 9=GND | SD 물리 계층 규격: CMD·DAT 풀업 필요, CLK는 풀업 없음 |
 | R53 | 33R | 1=SEED_D6_SDMMC1_CK, 2=SD_CLK | CLK 직렬. 반사 완화 |
 | R54 | 47k | 1=3V3_AUX, 2=SEED_D5_SDMMC1_CMD | 풀업 |
@@ -331,7 +333,7 @@ gen_schematic.py가 만든다. 손으로 고치지 않는다. 값의 근거는
 | Q4_B | Q4.2, R17.2, R18.1, U6.1 |
 | Q5_B | Q5.2, R48.1 |
 | SD_CLK | J13.5, R53.2 |
-| SEED_3V3A | J4.21, R50.1, R51.1, PF4.1 |
+| SEED_3V3A | J4.21, R50.1, R51.1, D18.1, D19.1, PF4.1 |
 | SEED_3V3D | J4.38, U11.6, R41.1, C40.1, PF6.1 |
 | SEED_AUDIO_IN1 | R4.2, R5.1, C23.1, J4.16 |
 | SEED_AUDIO_OUT1 | C3.1, J4.18 |
@@ -342,7 +344,7 @@ gen_schematic.py가 만든다. 손으로 고치지 않는다. 값의 근거는
 | SEED_D12_I2C1_SDA | J4.13, J20.12, J21.12, U20.13, U21.13, R97.2 |
 | SEED_D13_USART1_TX | J4.14, R43.1 |
 | SEED_D14_USART1_RX | J4.15, U11.4, R41.2 |
-| SEED_D15_EXP_ADC | J4.22, R52.2, C50.1 |
+| SEED_D15_EXP_ADC | J4.22, R52.2, D18.2, C50.1 |
 | SEED_D16_DISPLAY_BL_PWM | J4.23, J20.10, J21.10, R60.1 |
 | SEED_D17_DISPLAY_DC | J4.24, J20.8, J21.8, J22.6 |
 | SEED_D18_DISPLAY_RST | J4.25, J20.9, J21.9, J22.5 |
@@ -356,7 +358,7 @@ gen_schematic.py가 만든다. 손으로 고치지 않는다. 값의 근거는
 | SEED_D25_LED1 | J4.32, J20.18, J21.18, R93.1 |
 | SEED_D26_LED2 | J4.33, J20.19, J21.19, R94.1 |
 | SEED_D27_LED3 | J4.34, J20.20, J21.20, R95.1 |
-| SEED_D28_EXP_RING_ADC | J4.35, R59.2, C53.1 |
+| SEED_D28_EXP_RING_ADC | J4.35, R59.2, D19.2, C53.1 |
 | SEED_D2_SDMMC1_D2 | J4.3, J13.1, R57.2 |
 | SEED_D3_SDMMC1_D1 | J4.4, J13.8, R56.2 |
 | SEED_D4_SDMMC1_D0 | J4.5, J13.7, R55.2 |

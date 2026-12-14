@@ -12,7 +12,7 @@ import pinmap
 MAIN = "메인"
 CONTROL = "조작부"
 # EXP ADC 값이 전체 눈금의 이 비율 이상이면 펌웨어가 페달이 빠졌다고 본다
-EXP_UNPLUGGED_THRESHOLD = 0.97
+EXP_UNPLUGGED_THRESHOLD = 0.98
 N = pinmap.net
 
 
@@ -66,16 +66,20 @@ def _exp_block() -> Block:
              note="팁 와이퍼, 링 기준, 슬리브 GND"),
         Part("R50", "Device", "R", "10k", {"1": "SEED_3V3A", "2": "EXP_RING"},
              note="링 기준 직렬. 꽂힌 페달의 최대값을 R/(R+10k)로 낮춰 뺀 상태(전체 눈금)와 구분한다. "
-                  "10k 페달 50%, 100k 90.9%, 250k 96.2%(문턱 97%)"),
+                  "R51과 병렬 9.09k라 10k 페달 52.4%, 100k 91.7%, 250k 96.5%, 250k +20% 97.1%(문턱 98%)"),
         Part("R51", "Device", "R", "100k", {"1": "SEED_3V3A", "2": "EXP_TIP"},
              note="팁 풀업. 뺐을 때 ADC가 전체 눈금 = 꽂힘 감지"),
-        Part("R52", "Device", "R", "1k", {"1": "EXP_TIP", "2": N("EXP_ADC")}, note="ADC 직렬, 정전기 전류 제한"),
-        Part("C50", "Device", "C", "100n", {"1": N("EXP_ADC"), "2": "GND"}, note="R52와 1.6kHz"),
-        Part("R59", "Device", "R", "1k", {"1": "EXP_RING", "2": N("EXP_RING_ADC")},
+        Part("R52", "Device", "R", "10k", {"1": "EXP_TIP", "2": N("EXP_ADC")},
+             note="ADC 직렬. OUT 케이블(피크 ±9.2V)을 잘못 꽂아도 D18 전류 0.6mA, 음 주입 -0.92mA(핀 한계 -5mA)"),
+        Part("D18", "Device", "D", "BAT41", {"1": "SEED_3V3A", "2": N("EXP_ADC")},
+             note="양 클램프. STM32 핀은 양 주입 불가, 4.0V 최대. 3V3A 3.4V + VF 최대 0.45V(1mA) = 3.85V"),
+        Part("C50", "Device", "C", "100n", {"1": N("EXP_ADC"), "2": "GND"}, note="R52와 160Hz"),
+        Part("R59", "Device", "R", "10k", {"1": "EXP_RING", "2": N("EXP_RING_ADC")},
              note="링 감지 ADC 직렬. 2버튼 풋스위치(팁–슬리브 1번, 링–슬리브 2번, Boss FS-6 방식)의 2번을 읽는다. "
                   "링 전압으로 꽂힌 것을 구분: 익스프레션 페달이면 R/(R+10k)로 일정(10k 50%, 250k 96%), "
                   "풋스위치면 떼면 100%·밟으면 0%, 아무것도 없으면 100%"),
-        Part("C53", "Device", "C", "100n", {"1": N("EXP_RING_ADC"), "2": "GND"}, note="R59와 1.6kHz"),
+        Part("D19", "Device", "D", "BAT41", {"1": "SEED_3V3A", "2": N("EXP_RING_ADC")}, note="양 클램프. D18과 같다"),
+        Part("C53", "Device", "C", "100n", {"1": N("EXP_RING_ADC"), "2": "GND"}, note="R59와 160Hz"),
     ])
 
 

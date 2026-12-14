@@ -120,6 +120,9 @@ M1 확정 측정(2026-11-01, Audacity Amplify, INST 게인 최소, 베이스 볼
 
 - 케이스를 열지 않고 USB-C에 접근
 - Seed3는 VIN과 USB 전원을 동시에 연결해도 된다(데이터시트). 패드 절단 같은 개조가 없다
+- USB만 꽂혀도 Seed3는 켜지지만 3V3_AUX(화면, microSD, MCP23017, MIDI OUT)는 꺼져 있다. 펌웨어는 VMON으로 DC 입력을
+  확인하기 전에는 3V3_AUX 쪽으로 나가는 핀(SPI1, 화면 DC·RST·백라이트 PWM, SDMMC1, USART1 TX)을 출력으로 두지 않는다. 출력으로
+  두면 꺼진 부품의 입력 보호 다이오드로 3V3_AUX가 뜬다. 업데이트·콘솔은 USB만으로 된다
 - 업로드는 USB DFU다. 모듈의 BOOT·RESET 버튼은 케이스 안에 있으므로 시리얼 콘솔 명령으로
   `System::ResetToBootloader`를 불러 DFU 모드에 들어간다. 펌웨어가 응답하지 않으면 케이스를 열어 버튼을 쓴다
 

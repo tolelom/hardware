@@ -33,7 +33,7 @@ SKIPPED = {
     ("Switch", "SW_Push"),
     ("power", "PWR_FLAG"),
 }
-DIODE_MODELS = {"1N4148": "D1N4148", "1N5819": "D1N5819", "1N4744A": "DZ15"}
+DIODE_MODELS = {"1N4148": "D1N4148", "BAT41": "DBAT41", "1N4744A": "DZ15"}
 BJT_MODELS = {"2N3904": "Q2N3904"}
 SUFFIXES = {"": 1.0, "R": 1.0, "k": 1e3, "K": 1e3, "M": 1e6, "m": 1e-3, "u": 1e-6, "n": 1e-9, "p": 1e-12}
 RELAY_COIL_OHM = 579.0

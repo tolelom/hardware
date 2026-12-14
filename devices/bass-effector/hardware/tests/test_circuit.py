@@ -398,10 +398,33 @@ class MidiTest(unittest.TestCase):
 
 class ExpInputTest(unittest.TestCase):
     def test_exp_detects_unplugged_for_pedals_up_to_250k(self) -> None:
-        series = gen_spice.parse_value(part("R50").value)
+        ring = gen_spice.parse_value(part("R50").value)
+        tip = gen_spice.parse_value(part("R51").value)
+        source = ring * tip / (ring + tip)
         for pedal in (10e3, 25e3, 50e3, 100e3, 250e3):
             with self.subTest(pedal=pedal):
-                self.assertLess(pedal / (pedal + series), circuit.EXP_UNPLUGGED_THRESHOLD - 0.005)
+                worst = pedal * 1.2
+                self.assertLess(worst / (worst + source), circuit.EXP_UNPLUGGED_THRESHOLD - 0.005)
+
+    def test_output_cable_in_exp_jack_keeps_adc_pins_in_rating(self) -> None:
+        output_peak = 0.7746 * 10 ** (18.5 / 20) * math.sqrt(2)
+        rail_max = 3.4
+        clamp_forward_max = 0.45
+        clamp_rated_current = 1e-3
+        pin_max = 4.0
+        negative_injection_max = 5e-3
+        for jack_net, function in (("EXP_TIP", "EXP_ADC"), ("EXP_RING", "EXP_RING_ADC")):
+            adc_net = pinmap.net(function)
+            with self.subTest(adc=adc_net):
+                series = [p for p in parts_on(adc_net) if p.name == "R" and jack_net in p.nets.values()]
+                clamps = [p for p in parts_on(adc_net) if p.name == "D"
+                          and p.nets == {"1": "SEED_3V3A", "2": adc_net}]
+                self.assertEqual(len(series), 1)
+                self.assertEqual(len(clamps), 1)
+                resistance = gen_spice.parse_value(series[0].value)
+                self.assertLessEqual((output_peak - rail_max) / resistance, clamp_rated_current)
+                self.assertLess(rail_max + clamp_forward_max, pin_max)
+                self.assertLessEqual(output_peak / resistance, negative_injection_max)
 
     def test_exp_jack_reads_both_tip_and_ring(self) -> None:
         # EXP 잭은 익스프레션 페달과 2버튼 풋스위치(팁–슬리브 1번, 링–슬리브 2번)를 둘 다 받는다.
